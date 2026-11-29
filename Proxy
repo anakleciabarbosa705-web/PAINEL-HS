@@ -1,0 +1,637 @@
+-- ============================================================
+-- OS IRMÃOS BN XITERS | Build 7.1 | Key: BN
+-- Base: WindUI + Redz Remake
+-- ============================================================
+
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- ============================================================
+-- TEMA (preto fosco + toggles vermelhos)
+-- ============================================================
+WindUI:AddTheme({
+    Name       = "BNTheme",
+    Accent     = Color3.fromHex("#FF2A2A"),
+    Background = Color3.fromHex("#050505"),
+    Outline    = Color3.fromHex("#1A1A1A"),
+    Text       = Color3.fromHex("#FFFFFF"),
+    Placeholder= Color3.fromHex("#7A7A7A"),
+    Button     = Color3.fromHex("#111111"),
+    Icon       = Color3.fromHex("#A0A0A0"),
+})
+WindUI:SetTheme("BNTheme")
+
+-- ============================================================
+-- CONFIGURAÇÕES
+-- ============================================================
+local AimbotConfig = {
+    RageEnabled = false, LegitEnabled = false,
+    Bone = "Head", RageFOV = 200, LegitFOV = 150,
+    Smoothness = 0.35, FOVColor = Color3.fromRGB(255, 0, 0),
+    ShowFOV = true, InvisibleFOV = false, AutoAim = false,
+}
+
+local ESPConfig = {
+    Enabled = false,
+    ShowBox = true, BoxType = "Completa", BoxColor = Color3.fromRGB(255, 255, 255),
+    ShowSkeleton = true, SkeletonColor = Color3.fromRGB(255, 255, 255),
+    ShowLine = true, LinePos = "Topo",
+    ShowName = true, ShowDistance = true,
+    ShowHealth = true, HealthSide = "Esquerda",
+    ShowChams = false, ChamsColor = Color3.fromRGB(255, 0, 0),
+    MaxDistance = 500, TextSize = 14, Thickness = 1,
+}
+
+local ExploitsConfig = {
+    SpeedEnabled = false, SpeedValue = 16,
+    JumpEnabled = false, JumpValue = 50,
+    SpinEnabled = false, SpinSpeed = 500,
+    Noclip = false,
+    HitboxEnabled = false, HitboxSize = 5,
+    TPPlayer = nil, TPHeadEnabled = false,
+}
+
+-- ============================================================
+-- JANELA (com Key System "BN")
+-- ============================================================
+local Window = WindUI:CreateWindow({
+    Title = "OS IRMÃOS BN XITERS",
+    Icon = "flame",
+    Author = "Mobile Hub | Key: BN",
+    Folder = "IrmaosBNConfig",
+    Size = UDim2.fromOffset(520, 350),
+    Transparent = true,
+    Theme = "BNTheme",
+    User = { Enabled = true, Anonymous = false },
+    KeySystem = {
+        Title = "Acesso Restrito",
+        Note = "Digite a Key para continuar",
+        KeyValidator = function(input) return input == "BN" end,
+    },
+})
+
+Window:EditOpenButton({
+    Title = "Abrir Hub",
+    Icon = "flame",
+    CornerRadius = UDim.new(0, 12),
+    StrokeThickness = 2,
+    Color = ColorSequence.new(Color3.fromHex("#FF2A2A"), Color3.fromHex("#8B0000")),
+    OnlyMobile = false,
+    Enabled = true,
+    Draggable = true,
+})
+
+-- ============================================================
+-- FOV CIRCLE
+-- ============================================================
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Thickness = 1.5
+FOVCircle.NumSides = 60
+FOVCircle.Radius = AimbotConfig.RageFOV
+FOVCircle.Filled = false
+FOVCircle.Transparency = 1
+FOVCircle.Color = AimbotConfig.FOVColor
+FOVCircle.Visible = false
+
+-- ============================================================
+-- ABAS
+-- ============================================================
+local AimbotTab   = Window:Tab({ Title = "Aimbot",   Icon = "crosshair" })
+local EspTab      = Window:Tab({ Title = "ESP",      Icon = "eye" })
+local ExploitsTab = Window:Tab({ Title = "Exploits", Icon = "zap" })
+local ConfigsTab  = Window:Tab({ Title = "Configs",  Icon = "settings" })
+local PlayerTab   = Window:Tab({ Title = "Jogador",  Icon = "user" })
+
+-- ============================================================
+-- ABA AIMBOT
+-- ============================================================
+local AimSec = AimbotTab:Section({ Title = "Aimbot", Opened = true })
+
+AimSec:Toggle({ Title = "Ativar Aimbot", Value = false, Callback = function(s)
+    AimbotConfig.RageEnabled = s
+    AimbotConfig.LegitEnabled = false
+end })
+
+AimSec:Dropdown({ Title = "Modo", Values = {"Rage", "Legit"}, Value = "Rage",
+    Callback = function(v)
+        AimbotConfig.RageEnabled = (v == "Rage")
+        AimbotConfig.LegitEnabled = (v == "Legit")
+    end })
+
+AimSec:Dropdown({ Title = "Osso Alvo", Values = {"Head", "Torso", "Nearest"}, Value = "Head",
+    Callback = function(v) AimbotConfig.Bone = v end })
+
+AimSec:Slider({ Title = "Suavidade (Legit)", Step = 0.01,
+    Value = { Min = 0.01, Max = 1, Default = 0.35 },
+    Callback = function(v) AimbotConfig.Smoothness = v end })
+
+AimSec:Slider({ Title = "Tamanho FOV", Step = 1,
+    Value = { Min = 10, Max = 500, Default = 200 },
+    Callback = function(v) AimbotConfig.RageFOV = v; FOVCircle.Radius = v end })
+
+AimSec:Toggle({ Title = "Mostrar FOV", Value = true,
+    Callback = function(s) AimbotConfig.ShowFOV = s end })
+
+AimSec:Toggle({ Title = "FOV Invisível (Saliente)", Value = false,
+    Callback = function(s) AimbotConfig.InvisibleFOV = s end })
+
+AimSec:Toggle({ Title = "Aim Auto (sempre ativo)", Value = false,
+    Callback = function(s) AimbotConfig.AutoAim = s end })
+
+AimSec:Colorpicker({ Title = "Cor FOV", Default = Color3.fromRGB(255, 0, 0),
+    Callback = function(c) AimbotConfig.FOVColor = c; FOVCircle.Color = c end })
+
+-- ============================================================
+-- ABA ESP
+-- ============================================================
+local EspSec = EspTab:Section({ Title = "ESP", Opened = true })
+
+EspSec:Toggle({ Title = "Ativar ESP", Value = false,
+    Callback = function(s) ESPConfig.Enabled = s end })
+
+EspSec:Toggle({ Title = "ESP Skeleton (corpo completo)", Value = true,
+    Callback = function(s) ESPConfig.ShowSkeleton = s end })
+
+EspSec:Toggle({ Title = "ESP Box", Value = true,
+    Callback = function(s) ESPConfig.ShowBox = s end })
+
+EspSec:Dropdown({ Title = "Tipo de Box", Values = {"Completa", "Cantos"}, Value = "Completa",
+    Callback = function(v) ESPConfig.BoxType = v end })
+
+EspSec:Toggle({ Title = "ESP Line", Value = true,
+    Callback = function(s) ESPConfig.ShowLine = s end })
+
+EspSec:Dropdown({ Title = "Posição da Line", Values = {"Topo", "Meio", "Baixo"}, Value = "Topo",
+    Callback = function(v) ESPConfig.LinePos = v end })
+
+EspSec:Toggle({ Title = "Nome", Value = true,
+    Callback = function(s) ESPConfig.ShowName = s end })
+
+EspSec:Toggle({ Title = "Distância", Value = true,
+    Callback = function(s) ESPConfig.ShowDistance = s end })
+
+EspSec:Toggle({ Title = "Vida", Value = true,
+    Callback = function(s) ESPConfig.ShowHealth = s end })
+
+EspSec:Dropdown({ Title = "Lado da Vida", Values = {"Esquerda", "Direita"}, Value = "Esquerda",
+    Callback = function(v) ESPConfig.HealthSide = v end })
+
+EspSec:Toggle({ Title = "Chams (pinta boneco)", Value = false,
+    Callback = function(s) ESPConfig.ShowChams = s end })
+
+EspSec:Dropdown({ Title = "Distância Máxima", Values = {"100","500","1000","Infinity"}, Value = "500",
+    Callback = function(v)
+        if v == "100" then ESPConfig.MaxDistance = 100
+        elseif v == "500" then ESPConfig.MaxDistance = 500
+        elseif v == "1000" then ESPConfig.MaxDistance = 1000
+        else ESPConfig.MaxDistance = math.huge end
+    end })
+
+EspSec:Slider({ Title = "Tamanho Texto", Step = 1,
+    Value = { Min = 8, Max = 30, Default = 14 },
+    Callback = function(v) ESPConfig.TextSize = v end })
+
+EspSec:Slider({ Title = "Espessura", Step = 1,
+    Value = { Min = 1, Max = 5, Default = 1 },
+    Callback = function(v) ESPConfig.Thickness = v end })
+
+EspSec:Colorpicker({ Title = "Cor Box/Info", Default = Color3.fromRGB(255,255,255),
+    Callback = function(c) ESPConfig.BoxColor = c end })
+
+EspSec:Colorpicker({ Title = "Cor Skeleton", Default = Color3.fromRGB(255,255,255),
+    Callback = function(c) ESPConfig.SkeletonColor = c end })
+
+EspSec:Colorpicker({ Title = "Cor Chams", Default = Color3.fromRGB(255,0,0),
+    Callback = function(c) ESPConfig.ChamsColor = c end })
+
+-- ============================================================
+-- ABA EXPLOITS
+-- ============================================================
+local ExpMove = ExploitsTab:Section({ Title = "Movimento", Opened = true })
+
+ExpMove:Slider({ Title = "Velocidade", Step = 1,
+    Value = { Min = 16, Max = 250, Default = 16 },
+    Callback = function(v)
+        ExploitsConfig.SpeedValue = v
+        if ExploitsConfig.SpeedEnabled and LocalPlayer.Character then
+            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.WalkSpeed = v end
+        end
+    end })
+
+ExpMove:Toggle({ Title = "Speed Hack", Value = false,
+    Callback = function(s) ExploitsConfig.SpeedEnabled = s end })
+
+ExpMove:Slider({ Title = "Pulo (JumpPower)", Step = 1,
+    Value = { Min = 50, Max = 300, Default = 50 },
+    Callback = function(v)
+        ExploitsConfig.JumpValue = v
+        if ExploitsConfig.JumpEnabled and LocalPlayer.Character then
+            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.JumpPower = v end
+        end
+    end })
+
+ExpMove:Toggle({ Title = "Jump Hack", Value = false,
+    Callback = function(s) ExploitsConfig.JumpEnabled = s end })
+
+ExpMove:Toggle({ Title = "Noclip", Value = false,
+    Callback = function(s) ExploitsConfig.Noclip = s end })
+
+ExpMove:Toggle({ Title = "SpinBot", Value = false,
+    Callback = function(s) ExploitsConfig.SpinEnabled = s end })
+
+ExpMove:Slider({ Title = "Velocidade Spin", Step = 10,
+    Value = { Min = 50, Max = 3000, Default = 500 },
+    Callback = function(v) ExploitsConfig.SpinSpeed = v end })
+
+-- Hitbox
+local ExpHitbox = ExploitsTab:Section({ Title = "Hitbox", Opened = true })
+
+ExpHitbox:Toggle({ Title = "Ativar Hitbox (cabeça grande)", Value = false,
+    Callback = function(s) ExploitsConfig.HitboxEnabled = s end })
+
+ExpHitbox:Slider({ Title = "Tamanho Hitbox", Step = 1,
+    Value = { Min = 2, Max = 20, Default = 5 },
+    Callback = function(v) ExploitsConfig.HitboxSize = v end })
+
+-- Teleporte
+local ExpTP = ExploitsTab:Section({ Title = "Teleporte", Opened = true })
+local nomes = {}
+for _, p in pairs(Players:GetPlayers()) do
+    if p ~= LocalPlayer then table.insert(nomes, p.Name) end
+end
+
+ExpTP:Dropdown({ Title = "Jogador Alvo", Values = nomes, Value = nomes[1] or "Nenhum",
+    Callback = function(v) ExploitsConfig.TPPlayer = v end })
+
+ExpTP:Button({ Title = "TP para Jogador", Callback = function()
+    local t = Players:FindFirstChild(ExploitsConfig.TPPlayer or "")
+    if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")
+    and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame =
+            t.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+    end
+end })
+
+ExpTP:Toggle({ Title = "TP em cima da cabeça do inimigo", Value = false,
+    Callback = function(s) ExploitsConfig.TPHeadEnabled = s end })
+
+-- ============================================================
+-- ABA JOGADOR
+-- ============================================================
+local PlrSec = PlayerTab:Section({ Title = "Jogador", Opened = true })
+
+PlrSec:Slider({ Title = "Velocidade", Step = 1,
+    Value = { Min = 16, Max = 250, Default = 16 },
+    Callback = function(v)
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("Humanoid") then
+            char.Humanoid.WalkSpeed = v
+        end
+    end })
+
+PlrSec:Button({ Title = "Resetar Personagem", Callback = function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChild("Humanoid") then
+        char.Humanoid.Health = 0
+    end
+end })
+
+-- ============================================================
+-- ABA CONFIGS
+-- ============================================================
+local CfgSec = ConfigsTab:Section({ Title = "Configurações", Opened = true })
+
+CfgSec:Button({ Title = "Salvar Configurações", Callback = function()
+    local cm = Window.ConfigManager
+    if cm then
+        local cfg = cm:CreateConfig("BN_Config")
+        cfg:Set("Aimbot", AimbotConfig)
+        cfg:Set("ESP", ESPConfig)
+        cfg:Set("Exploits", ExploitsConfig)
+        cfg:Save()
+    end
+end })
+
+CfgSec:Button({ Title = "Carregar Configurações", Callback = function()
+    local cm = Window.ConfigManager
+    if cm then
+        local cfg = cm:CreateConfig("BN_Config")
+        local data = cfg:Load()
+        if data then
+            -- Aplicar dados carregados (simplificado)
+        end
+    end
+end })
+
+CfgSec:Paragraph({ Title = "Versão", Desc = "OS IRMÃOS BN XITERS | Build 7.1" })
+CfgSec:Paragraph({ Title = "Dono", Desc = "Os Irmãos BN" })
+CfgSec:Paragraph({ Title = "Key", Desc = "BN" })
+
+-- ============================================================
+-- SISTEMA ESP (Skeleton completo)
+-- ============================================================
+local Objects = {}
+
+local SKELETON_BONES = {
+    {"Head", "UpperTorso"}, {"UpperTorso", "LowerTorso"},
+    {"UpperTorso", "LeftUpperArm"}, {"LeftUpperArm", "LeftLowerArm"}, {"LeftLowerArm", "LeftHand"},
+    {"UpperTorso", "RightUpperArm"}, {"RightUpperArm", "RightLowerArm"}, {"RightLowerArm", "RightHand"},
+    {"LowerTorso", "LeftUpperLeg"}, {"LeftUpperLeg", "LeftLowerLeg"}, {"LeftLowerLeg", "LeftFoot"},
+    {"LowerTorso", "RightUpperLeg"}, {"RightUpperLeg", "RightLowerLeg"}, {"RightLowerLeg", "RightFoot"},
+}
+
+local function CreateESP(player)
+    if player == LocalPlayer or Objects[player] then return end
+    local obj = {}
+    obj.box = Drawing.new("Square"); obj.box.Visible = false; obj.box.Filled = false
+    obj.line = Drawing.new("Line"); obj.line.Visible = false
+    obj.name = Drawing.new("Text"); obj.name.Center = true; obj.name.Outline = true; obj.name.Visible = false
+    obj.dist = Drawing.new("Text"); obj.dist.Center = true; obj.dist.Outline = true; obj.dist.Visible = false
+    obj.hpBg = Drawing.new("Square"); obj.hpBg.Filled = true; obj.hpBg.Color = Color3.new(0,0,0); obj.hpBg.Visible = false
+    obj.hpFill = Drawing.new("Square"); obj.hpFill.Filled = true; obj.hpFill.Visible = false
+    obj.boxCorners = {}
+    for i = 1, 8 do
+        obj.boxCorners[i] = Drawing.new("Line")
+        obj.boxCorners[i].Thickness = 1; obj.boxCorners[i].Visible = false
+    end
+    obj.skeleton = {}
+    for i = 1, #SKELETON_BONES do
+        obj.skeleton[i] = Drawing.new("Line")
+        obj.skeleton[i].Thickness = 1; obj.skeleton[i].Visible = false
+    end
+    obj.chams, obj.chamsChar = nil, nil
+    Objects[player] = obj
+end
+
+local function RemoveESP(player)
+    if Objects[player] then
+        local obj = Objects[player]
+        for _, v in pairs(obj) do
+            if typeof(v) == "table" then
+                for _, sub in pairs(v) do
+                    if typeof(sub) == "Drawing" then sub:Remove() end
+                end
+            elseif typeof(v) == "Drawing" then v:Remove() end
+        end
+        if obj.chams then obj.chams:Destroy() end
+        Objects[player] = nil
+    end
+end
+
+Players.PlayerAdded:Connect(CreateESP)
+Players.PlayerRemoving:Connect(RemoveESP)
+for _, p in ipairs(Players:GetPlayers()) do CreateESP(p) end
+
+local function DrawSkeleton(char, obj)
+    if not ESPConfig.ShowSkeleton then
+        for i = 1, #obj.skeleton do obj.skeleton[i].Visible = false end
+        return
+    end
+    for i, par in ipairs(SKELETON_BONES) do
+        local partA = char:FindFirstChild(par[1])
+        local partB = char:FindFirstChild(par[2])
+        if not partA then
+            if par[1] == "UpperTorso" or par[1] == "LowerTorso" then partA = char:FindFirstChild("Torso")
+            elseif par[1]:find("Arm") then partA = char:FindFirstChild(par[1]:gsub("Upper",""):gsub("Lower",""):gsub("Hand","") .. " Arm")
+            elseif par[1]:find("Leg") or par[1]:find("Foot") then partA = char:FindFirstChild(par[1]:gsub("Upper",""):gsub("Lower",""):gsub("Foot","") .. " Leg") end
+        end
+        if not partB then
+            if par[2] == "UpperTorso" or par[2] == "LowerTorso" then partB = char:FindFirstChild("Torso")
+            elseif par[2]:find("Arm") then partB = char:FindFirstChild(par[2]:gsub("Upper",""):gsub("Lower",""):gsub("Hand","") .. " Arm")
+            elseif par[2]:find("Leg") or par[2]:find("Foot") then partB = char:FindFirstChild(par[2]:gsub("Upper",""):gsub("Lower",""):gsub("Foot","") .. " Leg") end
+        end
+        if partA and partB then
+            local posA, onA = Camera:WorldToViewportPoint(partA.Position)
+            local posB, onB = Camera:WorldToViewportPoint(partB.Position)
+            if onA and onB then
+                obj.skeleton[i].From = Vector2.new(posA.X, posA.Y)
+                obj.skeleton[i].To = Vector2.new(posB.X, posB.Y)
+                obj.skeleton[i].Color = ESPConfig.SkeletonColor
+                obj.skeleton[i].Thickness = ESPConfig.Thickness + 1
+                obj.skeleton[i].Visible = true
+            else obj.skeleton[i].Visible = false end
+        else obj.skeleton[i].Visible = false end
+    end
+end
+
+-- ============================================================
+-- LOOP PRINCIPAL (Aimbot + ESP)
+-- ============================================================
+RunService.RenderStepped:Connect(function()
+    -- FOV
+    if AimbotConfig.ShowFOV and not AimbotConfig.InvisibleFOV and (AimbotConfig.RageEnabled or AimbotConfig.LegitEnabled) then
+        FOVCircle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+        FOVCircle.Visible = true
+    else FOVCircle.Visible = false end
+
+    -- Aimbot
+    local firing = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+    if (AimbotConfig.RageEnabled or AimbotConfig.LegitEnabled) and (firing or AimbotConfig.AutoAim) then
+        local target, bestDist = nil, (AimbotConfig.RageEnabled and AimbotConfig.RageFOV or AimbotConfig.LegitFOV)
+        for _, pl in pairs(Players:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then
+                local hum = pl.Character:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    local part
+                    if AimbotConfig.Bone == "Head" then part = pl.Character:FindFirstChild("Head")
+                    elseif AimbotConfig.Bone == "Torso" then part = pl.Character:FindFirstChild("UpperTorso") or pl.Character:FindFirstChild("Torso")
+                    else part = pl.Character:FindFirstChild("HumanoidRootPart") end
+                    if part then
+                        local sp, on = Camera:WorldToViewportPoint(part.Position)
+                        if on then
+                            local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+                            local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+                            if d < bestDist then
+                                local rp = RaycastParams.new()
+                                rp.FilterType = Enum.RaycastFilterType.Exclude
+                                rp.FilterDescendantsInstances = {LocalPlayer.Character, pl.Character}
+                                if not workspace:Raycast(Camera.CFrame.Position, part.Position - Camera.CFrame.Position, rp) then
+                                    bestDist = d; target = part
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if target then
+            if AimbotConfig.RageEnabled then
+                Camera.CFrame = CFrame.new(Camera.CFrame.Position, target.Position)
+            else
+                local targetCF = CFrame.new(Camera.CFrame.Position, target.Position)
+                Camera.CFrame = Camera.CFrame:Lerp(targetCF, 1 - AimbotConfig.Smoothness)
+            end
+        end
+    end
+
+    -- ESP
+    for player, obj in pairs(Objects) do
+        local char = player.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local head = char and char:FindFirstChild("Head")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+        if ESPConfig.Enabled and char and hrp and head and hum and hum.Health > 0
+        and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            local dist = (hrp.Position - LocalPlayer.Character.HumanoidRootPart.Position).Magnitude
+            local topS, topOn = Camera:WorldToViewportPoint(head.Position + Vector3.new(0,0.5,0))
+            local botS, botOn = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0,3,0))
+
+            if dist <= ESPConfig.MaxDistance and topOn and botOn then
+                local h = math.abs(botS.Y - topS.Y)
+                local w = h / 2
+                local x = topS.X - w/2
+                local y = topS.Y
+
+                if ESPConfig.ShowBox then
+                    if ESPConfig.BoxType == "Completa" then
+                        obj.box.Visible = true
+                        obj.box.Size = Vector2.new(w, h)
+                        obj.box.Position = Vector2.new(x, y)
+                        obj.box.Color = ESPConfig.BoxColor
+                        obj.box.Thickness = ESPConfig.Thickness
+                        for _, l in pairs(obj.boxCorners) do l.Visible = false end
+                    else
+                        obj.box.Visible = false
+                        local c = math.min(w, h)/3
+                        local lines = {
+                            {Vector2.new(x,y),Vector2.new(x+c,y)}, {Vector2.new(x,y),Vector2.new(x,y+c)},
+                            {Vector2.new(x+w,y),Vector2.new(x+w-c,y)}, {Vector2.new(x+w,y),Vector2.new(x+w,y+c)},
+                            {Vector2.new(x,y+h),Vector2.new(x+c,y+h)}, {Vector2.new(x,y+h),Vector2.new(x,y+h-c)},
+                            {Vector2.new(x+w,y+h),Vector2.new(x+w-c,y+h)}, {Vector2.new(x+w,y+h),Vector2.new(x+w,y+h-c)},
+                        }
+                        for i, lp in ipairs(lines) do
+                            obj.boxCorners[i].Visible = true
+                            obj.boxCorners[i].From = lp[1]
+                            obj.boxCorners[i].To = lp[2]
+                            obj.boxCorners[i].Color = ESPConfig.BoxColor
+                            obj.boxCorners[i].Thickness = ESPConfig.Thickness
+                        end
+                    end
+                else
+                    obj.box.Visible = false
+                    for _, l in pairs(obj.boxCorners) do l.Visible = false end
+                end
+
+                DrawSkeleton(char, obj)
+
+                if ESPConfig.ShowLine then
+                    obj.line.Visible = true
+                    local ly = y
+                    if ESPConfig.LinePos == "Meio" then ly = y + h/2
+                    elseif ESPConfig.LinePos == "Baixo" then ly = y + h end
+                    obj.line.From = Vector2.new(Camera.ViewportSize.X/2, 0)
+                    obj.line.To = Vector2.new(topS.X, ly)
+                    obj.line.Color = ESPConfig.BoxColor
+                    obj.line.Thickness = ESPConfig.Thickness
+                else obj.line.Visible = false end
+
+                obj.name.Visible = ESPConfig.ShowName
+                obj.name.Text = player.Name
+                obj.name.Size = ESPConfig.TextSize
+                obj.name.Position = Vector2.new(topS.X, y - (ESPConfig.TextSize + 4))
+                obj.name.Color = ESPConfig.BoxColor
+
+                obj.dist.Visible = ESPConfig.ShowDistance
+                obj.dist.Text = math.floor(dist) .. "m"
+                obj.dist.Size = ESPConfig.TextSize
+                obj.dist.Position = Vector2.new(topS.X, y + h + 6)
+                obj.dist.Color = ESPConfig.BoxColor
+
+                if ESPConfig.ShowHealth then
+                    local hp = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+                    if ESPConfig.HealthSide == "Esquerda" then
+                        obj.hpBg.Size = Vector2.new(w, 4); obj.hpBg.Position = Vector2.new(x, y + h + 2)
+                        obj.hpFill.Size = Vector2.new(w * hp, 4); obj.hpFill.Position = Vector2.new(x, y + h + 2)
+                    else
+                        obj.hpBg.Size = Vector2.new(4, h); obj.hpBg.Position = Vector2.new(x + w + 2, y)
+                        obj.hpFill.Size = Vector2.new(4, h * hp); obj.hpFill.Position = Vector2.new(x + w + 2, y + (h - h*hp))
+                    end
+                    obj.hpBg.Visible = true; obj.hpFill.Visible = true
+                    obj.hpFill.Color = Color3.fromRGB(math.floor(255*(1-hp)), math.floor(255*hp), 0)
+                else obj.hpBg.Visible = false; obj.hpFill.Visible = false end
+            else
+                obj.box.Visible = false; obj.line.Visible = false; obj.name.Visible = false
+                obj.dist.Visible = false; obj.hpBg.Visible = false; obj.hpFill.Visible = false
+                for _, l in pairs(obj.boxCorners) do l.Visible = false end
+                for _, l in pairs(obj.skeleton) do l.Visible = false end
+            end
+        else
+            if obj.box then
+                obj.box.Visible = false; obj.line.Visible = false; obj.name.Visible = false
+                obj.dist.Visible = false; obj.hpBg.Visible = false; obj.hpFill.Visible = false
+            end
+            if obj.boxCorners then for _, l in pairs(obj.boxCorners) do l.Visible = false end end
+            if obj.skeleton then for _, l in pairs(obj.skeleton) do l.Visible = false end end
+        end
+    end
+end)
+
+-- ============================================================
+-- LOOP EXPLOITS (Hitbox, TP Cabeça, Chams)
+-- ============================================================
+RunService.Heartbeat:Connect(function()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    if hum and ExploitsConfig.SpeedEnabled then hum.WalkSpeed = ExploitsConfig.SpeedValue end
+    if hum and ExploitsConfig.JumpEnabled then hum.JumpPower = ExploitsConfig.JumpValue end
+    if hrp and ExploitsConfig.SpinEnabled then
+        hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(ExploitsConfig.SpinSpeed) * (1/60), 0)
+    end
+    if ExploitsConfig.Noclip then
+        for _, p in pairs(char:GetDescendants()) do
+            if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
+        end
+    end
+
+    if ExploitsConfig.HitboxEnabled then
+        for _, pl in pairs(Players:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character and pl.Character:FindFirstChild("Head") then
+                pl.Character.Head.Size = Vector3.new(ExploitsConfig.HitboxSize, ExploitsConfig.HitboxSize, ExploitsConfig.HitboxSize)
+            end
+        end
+    end
+
+    if ExploitsConfig.TPHeadEnabled then
+        local target = Players:FindFirstChild(ExploitsConfig.TPPlayer or "")
+        if target and target.Character and target.Character:FindFirstChild("Head") and hrp then
+            hrp.CFrame = target.Character.Head.CFrame + Vector3.new(0, 3, 0)
+        end
+    end
+
+    for player, obj in pairs(Objects) do
+        if player.Character then
+            if obj.chamsChar ~= player.Character then
+                if obj.chams then obj.chams:Destroy() end
+                obj.chams = Instance.new("Highlight")
+                obj.chams.FillTransparency = 0.5
+                obj.chams.OutlineTransparency = 0
+                obj.chams.Parent = player.Character
+                obj.chamsChar = player.Character
+            end
+            if obj.chams then
+                obj.chams.Enabled = ESPConfig.Enabled and ESPConfig.ShowChams
+                obj.chams.FillColor = ESPConfig.ChamsColor
+                obj.chams.OutlineColor = ESPConfig.ChamsColor
+            end
+        else
+            if obj.chams then obj.chams:Destroy(); obj.chams, obj.chamsChar = nil, nil end
+        end
+    end
+end)
+
+-- ============================================================
+-- INÍCIO
+-- ============================================================
+AimbotTab:Select()
+print("[OS IRMÃOS BN XITERS] Build 7.1 carregado. Key: BN")
