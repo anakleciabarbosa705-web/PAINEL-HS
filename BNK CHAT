@@ -1,0 +1,1345 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local LOGO_ID = ""
+local SHIRTS = {
+	{ name = "Jaqueta da Roblox",        id = "" },
+	{ name = "Cavaleiro Básico (terno)", id = "" },
+}
+local PANTS = {
+	{ name = "Calças Clássicas",              id = "" },
+	{ name = "Jeans Preto c/ Sapatos Brancos", id = "" },
+	{ name = "Cavaleiro Básico (calça)",      id = "8473846836" },
+}
+
+local C = {
+	bg = Color3.fromRGB(10, 10, 12), side = Color3.fromRGB(13, 13, 16),
+	panel = Color3.fromRGB(17, 17, 21), row = Color3.fromRGB(30, 30, 36),
+	off = Color3.fromRGB(58, 58, 66), red = Color3.fromRGB(150, 60, 255),
+	text = Color3.fromRGB(235, 235, 240), dim = Color3.fromRGB(135, 135, 148),
+	line = Color3.fromRGB(34, 34, 40),
+}
+
+local function new(class, props, children)
+	local inst = Instance.new(class)
+	for k, v in pairs(props) do if k ~= "Parent" then inst[k] = v end end
+	for _, c in ipairs(children or {}) do c.Parent = inst end
+	inst.Parent = props.Parent
+	return inst
+end
+local function corner(r) return new("UICorner", { CornerRadius = UDim.new(0, r) }) end
+local function round() return new("UICorner", { CornerRadius = UDim.new(1, 0) }) end
+local function list(p) return new("UIListLayout", { Padding = UDim.new(0, p), SortOrder = Enum.SortOrder.LayoutOrder }) end
+
+local LANG = "pt"
+local TR, i18n = {}, {}
+local setLang, rangeRefresh
+local function addTR(pt, en, es) TR[pt] = { en = en, es = es } end
+local function T(k)
+	local tr = TR[k]
+	if LANG == "pt" or not tr then return k end
+	return tr[LANG] or k
+end
+local function reg18(inst) i18n[#i18n + 1] = { inst = inst, orig = inst.Text }; return inst end
+
+addTR("Painel Premium","Premium Panel","Panel Premium")
+addTR("Premium - Vitalício","Premium - Lifetime","Premium - De por vida")
+addTR("Mira","Aim","Puntería")
+addTR("Visuais","Visuals","Visuales")
+addTR("Jogador","Player","Jugador")
+addTR("Config","Settings","Ajustes")
+addTR("Cores","Colors","Colores")
+addTR("Funções de mira legit","Legit aim functions","Funciones de puntería legit")
+addTR("Configuração","Configuration","Configuración")
+addTR("Ajustes da função selecionada","Selected function settings","Ajustes de la función seleccionada")
+addTR("Mostrar FOV","Show FOV","Mostrar FOV")
+addTR("Ignorar Derrubados","Ignore Downed","Ignorar caídos")
+addTR("Ignorar Bot","Ignore Bot","Ignorar bot")
+addTR("Alerta de Inimigos","Enemy Alert","Alerta de enemigos")
+addTR("Atributar Arma","Weapon Attribute","Atributo de arma")
+addTR("Nível","Level","Nivel")
+addTR("Suavidade Legit","Legit Smoothness","Suavidad legit")
+addTR("Reduz o intervalo entre tiros. Nível maior = atira mais rápido. Se a opção estiver ligada, ela tem prioridade.","Reduces the interval between shots. Higher level = shoots faster. If the option is on, it takes priority.","Reduce el intervalo entre disparos. Nivel mayor = dispara más rápido. Si la opción está activada, tiene prioridad.")
+addTR("Aimbot Rage","Rage Aimbot","Aimbot Rage")
+addTR("Funções de mira rage","Rage aim functions","Funciones de puntería rage")
+addTR("Sem Recuo","No Recoil","Sin retroceso")
+addTR("Hitbox Invisível","Invisible Hitbox","Hitbox invisible")
+addTR("Tamanho da Hitbox","Hitbox Size","Tamaño de hitbox")
+addTR("Distância","Distance","Distancia")
+addTR("Under Player","Under Player","Under Player")
+addTR("Hitbox","Hitbox","Hitbox")
+addTR("Predição","Prediction","Predicción")
+addTR("Visual dos inimigos","Enemy visuals","Visual de enemigos")
+addTR("Ativar ESP","Enable ESP","Activar ESP")
+addTR("Linha ESP","ESP Line","Línea ESP")
+addTR("Caixa ESP","ESP Box","Caja ESP")
+addTR("Estilo da Caixa","Box Style","Estilo de caja")
+addTR("Completa","Full","Completa")
+addTR("Incompleta","Corners","Incompleta")
+addTR("Preenchimento","Fill","Relleno")
+addTR("Esqueleto","Skeleton","Esqueleto")
+addTR("Barra de Vida","Health Bar","Barra de vida")
+addTR("Posição da Vida","Health Position","Posición de vida")
+addTR("Esquerda","Left","Izquierda")
+addTR("Direita","Right","Derecha")
+addTR("Ícone da Arma","Weapon Icon","Ícono del arma")
+addTR("Nome da Arma","Weapon Name","Nombre del arma")
+addTR("Nome do Inimigo","Enemy Name","Nombre del enemigo")
+addTR("Opções Extras","Extra Options","Opciones extra")
+addTR("Ajustes adicionais do ESP","Additional ESP settings","Ajustes adicionales del ESP")
+addTR("Linha de Origem","Origin Line","Línea de origen")
+addTR("Modo Wukong","Wukong Mode","Modo Wukong")
+addTR("ESP Arco-Íris","Rainbow ESP","ESP arcoíris")
+addTR("Ignorar Treino","Ignore Training","Ignorar entrenamiento")
+addTR("Temporizador","Timer","Temporizador")
+addTR("Ignorar Bots","Ignore Bots","Ignorar bots")
+addTR("Modo Streamer","Streamer Mode","Modo streamer")
+addTR("Contador de Players","Player Counter","Contador de jugadores")
+addTR("Overlay de Funções","Functions Overlay","Overlay de funciones")
+addTR("Distância ESP","ESP Distance","Distancia ESP")
+addTR("Players","Players","Jugadores")
+addTR("Alcance","Range","Alcance")
+addTR("Cores do ESP","ESP colors","Colores del ESP")
+addTR("Cor do Alvo","Target Color","Color del objetivo")
+addTR("Cor do Nome","Name Color","Color del nombre")
+addTR("Cor da Linha","Line Color","Color de línea")
+addTR("Cor da Caixa","Box Color","Color de caja")
+addTR("Cor do Esqueleto","Skeleton Color","Color del esqueleto")
+addTR("Cor da Distância","Distance Color","Color de distancia")
+addTR("Cor da Hitbox","Hitbox Color","Color de hitbox")
+addTR("Estilo","Style","Estilo")
+addTR("Ajustes visuais do ESP","ESP visual settings","Ajustes visuales del ESP")
+addTR("Posição da Linha","Line Position","Posición de línea")
+addTR("Cima   ›","Top   ›","Arriba   ›")
+addTR("Tamanho do Texto","Text Size","Tamaño del texto")
+addTR("Espessura","Thickness","Grosor")
+addTR("Ajustes do personagem","Character settings","Ajustes del personaje")
+addTR("Spin Speed","Spin Speed","Velocidad de giro")
+addTR("Speed","Speed","Velocidad")
+addTR("Velocidade","Speed","Velocidad")
+addTR("Jogo","Game","Juego")
+addTR("Gráficos e desempenho","Graphics and performance","Gráficos y rendimiento")
+addTR("Melhorar Gráfico","Improve Graphics","Mejorar gráficos")
+addTR("Otimizar Jogo","Optimize Game","Optimizar juego")
+addTR("Remover Efeitos","Remove Effects","Quitar efectos")
+addTR("Remover Animações","Remove Animations","Quitar animaciones")
+addTR("MEU PERSONAGEM","MY CHARACTER","MI PERSONAJE")
+addTR("Camisas, calças e cores","Shirts, pants and colors","Camisas, pantalones y colores")
+addTR("Camisas","Shirts","Camisas")
+addTR("Calças","Pants","Pantalones")
+addTR("Cor do corpo","Body color","Color del cuerpo")
+addTR("Escolher cor","Pick color","Elegir color")
+addTR("Personalizada","Custom","Personalizada")
+addTR("Cole o número do item do catálogo","Paste the catalog item number","Pega el número del ítem del catálogo")
+addTR("ID da Camisa","Shirt ID","ID de camisa")
+addTR("ID da Calça","Pants ID","ID de pantalón")
+addTR("Aplicar","Apply","Aplicar")
+addTR("Restaurar original","Restore original","Restaurar original")
+addTR("Chama no personagem","Flame on character","Llama en el personaje")
+addTR("Cor da chama","Flame color","Color de la llama")
+addTR("Roupas e chama aparecem só para você. A chama não aparece na prévia, só no seu personagem no jogo.","Clothes and flame only show for you. The flame does not show in the preview, only on your character in-game.","La ropa y la llama solo las ves tú. La llama no aparece en la vista previa, solo en tu personaje en el juego.")
+addTR("Jaqueta da Roblox","Roblox Jacket","Chaqueta de Roblox")
+addTR("Cavaleiro Básico (terno)","Basic Gentleman (suit)","Caballero básico (traje)")
+addTR("Calças Clássicas","Classic Pants","Pantalones clásicos")
+addTR("Jeans Preto c/ Sapatos Brancos","Black Jeans w/ White Shoes","Jeans negro con zapatos blancos")
+addTR("Cavaleiro Básico (calça)","Basic Gentleman (pants)","Caballero básico (pantalón)")
+addTR("Aba nova","New tab","Pestaña nueva")
+addTR("Ajustes da aba","Tab settings","Ajustes de la pestaña")
+addTR("Valor 1","Value 1","Valor 1")
+addTR("Valor 2","Value 2","Valor 2")
+addTR("Modo","Mode","Modo")
+addTR("Padrão   ›","Default   ›","Predeterminado   ›")
+addTR("Preferências do painel","Panel preferences","Preferencias del panel")
+addTR("Salvar ao sair","Save on exit","Guardar al salir")
+addTR("Notificações","Notifications","Notificaciones")
+addTR("Idioma","Language","Idioma")
+addTR("Idioma e tamanho","Language and size","Idioma y tamaño")
+addTR("Tamanho","Size","Tamaño")
+addTR("Dados da conta","Account data","Datos de la cuenta")
+addTR("Expira em: Vitalício","Expires: Lifetime","Expira: De por vida")
+addTR("Versão: 1.0","Version: 1.0","Versión: 1.0")
+addTR("Opções do painel","Panel options","Opciones del panel")
+
+local function label(parent, text, size, color, font, align)
+	return reg18(new("TextLabel", {
+		BackgroundTransparency = 1, Text = text, TextSize = size,
+		TextColor3 = color or C.text, Font = font or Enum.Font.Gotham,
+		TextXAlignment = align or Enum.TextXAlignment.Left, Parent = parent,
+	}))
+end
+local function tween(inst, t, props, style, dir)
+	local tw = TweenService:Create(inst, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+	tw:Play(); return tw
+end
+local function isPress(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch end
+local function isMove(i) return i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch end
+
+local function makeLogo(parent, size, pos)
+	local s = size
+	local holder = new("Frame", { Position = pos, Size = UDim2.fromOffset(math.floor(s * 2.3), s), BackgroundTransparency = 1, Parent = parent })
+	if LOGO_ID ~= "" then
+		new("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "rbxassetid://" .. LOGO_ID, ScaleType = Enum.ScaleType.Fit, Parent = holder })
+		return holder
+	end
+	local V1, V2, V3 = Color3.fromRGB(190, 70, 255), Color3.fromRGB(120, 30, 220), Color3.fromRGB(215, 165, 255)
+	new("Frame", { Position = UDim2.fromOffset(s * 0.2, s * 0.15), Size = UDim2.fromOffset(s * 1.7, s * 0.7), BackgroundColor3 = V2, BackgroundTransparency = 0.82, BorderSizePixel = 0, Parent = holder }, { round() })
+	local b = new("TextLabel", { Position = UDim2.fromOffset(s * 0.12, s * 0.10), Size = UDim2.fromOffset(s * 1.7, s * 0.58), BackgroundTransparency = 1, Text = "BNK", Font = Enum.Font.GothamBlack, TextSize = math.max(8, math.floor(s * 0.56)), TextColor3 = Color3.new(1,1,1), TextXAlignment = Enum.TextXAlignment.Left, Parent = holder })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, V1), ColorSequenceKeypoint.new(1, V2) }), Parent = b })
+	new("UIStroke", { Color = V1, Thickness = 1.2, Transparency = 0.55, Parent = b })
+	local w = new("TextLabel", { Position = UDim2.fromOffset(s * 0.02, s * 0.62), Size = UDim2.fromOffset(s * 2.2, s * 0.40), BackgroundTransparency = 1, Text = "SENSI X", Font = Enum.Font.GothamBlack, TextSize = math.max(7, math.floor(s * 0.38)), TextColor3 = Color3.new(1,1,1), TextXAlignment = Enum.TextXAlignment.Left, Parent = holder })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1,1,1)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(235,235,245)), ColorSequenceKeypoint.new(0.56, Color3.fromRGB(190,170,235)), ColorSequenceKeypoint.new(1, Color3.fromRGB(150,110,220)) }), Parent = w })
+	new("UIStroke", { Color = Color3.fromRGB(70, 30, 130), Thickness = 0.8, Transparency = 0.3, Parent = w })
+	local crown = new("Frame", { Position = UDim2.fromOffset(-s * 0.04, -s * 0.12), Size = UDim2.fromOffset(s * 0.62, s * 0.46), BackgroundTransparency = 1, Rotation = -16, Parent = holder })
+	local function part(x, y, w2, h2, col, rot, pill)
+		return new("Frame", { Position = UDim2.fromOffset(s * x, s * y), Size = UDim2.fromOffset(s * w2, s * h2), BackgroundColor3 = col, BorderSizePixel = 0, Rotation = rot or 0, Parent = crown }, { pill and round() or corner(2) })
+	end
+	part(0.02, 0.17, 0.17, 0.17, V3, 45); part(0.225, 0.10, 0.17, 0.17, V3, 45); part(0.43, 0.17, 0.17, 0.17, V3, 45)
+	part(0.04, 0.26, 0.54, 0.13, V3, 0); part(0.04, 0.325, 0.54, 0.035, V2, 0)
+	part(0.03, 0.08, 0.075, 0.075, V1, 0, true); part(0.2825, 0.00, 0.075, 0.075, V1, 0, true); part(0.505, 0.08, 0.075, 0.075, V1, 0, true)
+	part(0.085, 0.285, 0.04, 0.04, V2, 45); part(0.30, 0.285, 0.04, 0.04, V1, 45); part(0.515, 0.285, 0.04, 0.04, V2, 45)
+	return holder
+end
+
+-- estado
+local espValues, espListeners = {}, {}
+local function espSet(key, v)
+	espValues[key] = v
+	if espListeners[key] then espListeners[key](v) end
+end
+
+-- defaults de cores e valores
+espValues.range = "100m"
+espValues.boxcolor = Color3.new(1,1,1)
+espValues.namecolor = Color3.new(1,1,1)
+espValues.linecolor = Color3.new(1,1,1)
+espValues.skelcolor = Color3.new(1,1,1)
+espValues.distcolor = Color3.fromRGB(200,200,200)
+espValues.hitboxcolor = Color3.fromRGB(190,70,255)
+espValues.textsize = 12
+espValues.thickness = 1.5
+espValues.fovLegit = 200
+espValues.smoothLegit = 0.5
+espValues.fovRage = 120
+espValues.distRage = 300
+espValues.predRage = 40
+espValues.hsChance = 0.3
+espValues.hitboxSize = 6
+espValues.spinSpeed = 50
+espValues.speedVal = 30
+
+-- GUI
+local gui = new("ScreenGui", { Name = "BnkSensiX", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
+
+local main = new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.56, 0), Size = UDim2.fromOffset(650, 330), BackgroundColor3 = C.bg, GroupTransparency = 1, Visible = false, Parent = gui }, { corner(12), new("UIStroke", { Color = Color3.fromRGB(42, 42, 50), Thickness = 1 }) })
+local mainScale = new("UIScale", { Scale = 0.88, Parent = main })
+
+local bgFrame = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, Parent = main }, { corner(12) })
+local bgGrad = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(6,4,10)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(42,16,78)), ColorSequenceKeypoint.new(1, Color3.fromRGB(6,4,10)) }), Rotation = 20, Parent = bgFrame })
+local orbLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, Parent = main })
+local orbs = {}
+for i = 1, 4 do
+	local sz = 150 + i * 30
+	orbs[i] = { f = new("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Size = UDim2.fromOffset(sz, sz), BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(140,50,255) or Color3.fromRGB(90,30,200), BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = orbLayer }, { round() }), sx = 0.3 + i * 0.1, sy = 0.2 + i * 0.07, ph = i * 1.7 }
+end
+RunService.Heartbeat:Connect(function()
+	if not main.Visible then return end
+	local tt = os.clock()
+	bgGrad.Rotation = (tt * 12) % 360
+	bgGrad.Offset = Vector2.new(math.sin(tt * 0.5) * 0.25, math.cos(tt * 0.4) * 0.25)
+	for _, o in ipairs(orbs) do o.f.Position = UDim2.fromScale(0.5 + 0.45 * math.sin(tt * o.sx + o.ph), 0.5 + 0.45 * math.cos(tt * o.sy + o.ph)) end
+end)
+
+local starLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, Parent = main })
+local stars = {}
+do
+	local rng = Random.new(7)
+	for i = 1, 55 do
+		local s = rng:NextNumber(1, 2.6)
+		local f = new("Frame", { Size = UDim2.fromOffset(s, s), BackgroundColor3 = (i % 5 == 0) and Color3.fromRGB(190,140,255) or Color3.new(1,1,1), BorderSizePixel = 0, Parent = starLayer }, { round() })
+		stars[i] = { f = f, x = rng:NextNumber(), y = rng:NextNumber(), v = rng:NextNumber(0.01, 0.045), ph = rng:NextNumber(0, 6.28) }
+		f.Position = UDim2.fromScale(stars[i].x, stars[i].y)
+	end
+end
+RunService.Heartbeat:Connect(function(dt)
+	if not main.Visible then return end
+	local tt = os.clock()
+	for _, s in ipairs(stars) do
+		s.y = (s.y + s.v * dt) % 1
+		s.f.Position = UDim2.fromScale(s.x, s.y)
+		s.f.BackgroundTransparency = 0.25 + 0.6 * (0.5 + 0.5 * math.sin(tt * 2 + s.ph))
+	end
+end)
+
+local pill = new("Frame", { AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,-60), Size = UDim2.fromOffset(200,40), BackgroundColor3 = Color3.fromRGB(14,14,16), Parent = gui }, { corner(10), new("UIStroke", { Color = Color3.fromRGB(42,42,48), Thickness = 1 }) })
+tween(pill, 0.6, { Position = UDim2.new(0.5, 0, 0, 10) }, Enum.EasingStyle.Back)
+makeLogo(pill, 30, UDim2.fromOffset(12, 6))
+local pillTitle = label(pill, "BNK SENSI X", 10, Color3.new(1,1,1), Enum.Font.GothamBold); pillTitle.Visible = false; pillTitle.Size = UDim2.fromOffset(100, 14)
+local pillSub = label(pill, "Painel Premium", 8, C.dim); pillSub.Position = UDim2.fromOffset(100, 14); pillSub.Size = UDim2.fromOffset(90, 12)
+local arrowBtn = new("TextButton", { AnchorPoint = Vector2.new(1,0.5), Position = UDim2.new(1,-5,0.5,0), Size = UDim2.fromOffset(34,30), BackgroundColor3 = Color3.fromRGB(60,25,110), Text = "", AutoButtonColor = false, Parent = pill }, { corner(7) })
+local arrow = label(arrowBtn, "▾", 16, Color3.fromRGB(190,130,255), Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+arrow.AnchorPoint = Vector2.new(0.5,0.5); arrow.Position = UDim2.fromScale(0.5,0.5); arrow.Size = UDim2.fromScale(1,1)
+arrowBtn.MouseEnter:Connect(function() tween(arrowBtn, 0.15, { BackgroundColor3 = Color3.fromRGB(90,40,170) }) end)
+arrowBtn.MouseLeave:Connect(function() tween(arrowBtn, 0.15, { BackgroundColor3 = Color3.fromRGB(60,25,110) }) end)
+
+local counter = new("Frame", { AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,56), Size = UDim2.fromOffset(130,24), BackgroundColor3 = Color3.fromRGB(14,14,16), Parent = gui }, { corner(8), new("UIStroke", { Color = Color3.fromRGB(42,42,48), Thickness = 1 }) })
+local counterText = label(counter, "", 10, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+counterText.Size = UDim2.fromScale(1,1); counterText.RichText = true
+local function updateCounter()
+	local n = math.max(#Players:GetPlayers() - 1, 0)
+	counterText.Text = '◉ ' .. T("Players") .. ': <font color="rgb(170,100,255)">' .. n .. '</font>'
+	counter.Visible = espValues.master ~= false and espValues.counter ~= false
+end
+Players.PlayerAdded:Connect(updateCounter)
+Players.PlayerRemoving:Connect(function() task.defer(updateCounter) end)
+task.spawn(function() while counter.Parent do updateCounter(); task.wait(0.4) end end)
+
+local isOpen, busy = false, false
+local function openMenu()
+	if busy or isOpen then return end
+	busy, isOpen = true, true
+	main.Visible = true; main.GroupTransparency = 1; mainScale.Scale = 0.88
+	tween(arrow, 0.3, { Rotation = 180 }, Enum.EasingStyle.Back)
+	tween(main, 0.25, { GroupTransparency = 0 })
+	local tw = tween(mainScale, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	tw.Completed:Once(function() busy = false end)
+end
+local function closeMenu()
+	if busy or not isOpen then return end
+	busy, isOpen = true, false
+	tween(arrow, 0.25, { Rotation = 0 }); tween(main, 0.2, { GroupTransparency = 1 })
+	local tw = tween(mainScale, 0.2, { Scale = 0.9 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tw.Completed:Once(function() main.Visible = false; busy = false end)
+end
+arrowBtn.Activated:Connect(function() if isOpen then closeMenu() else openMenu() end end)
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.RightShift then
+		if isOpen then closeMenu() else openMenu() end
+	end
+end)
+
+local sidebar = new("Frame", { Size = UDim2.new(0, 140, 1, 0), BackgroundTransparency = 1, Parent = main })
+new("Frame", { AnchorPoint = Vector2.new(1,0), Position = UDim2.fromScale(1,0), Size = UDim2.new(0,1,1,0), BackgroundColor3 = C.line, BorderSizePixel = 0, Parent = sidebar })
+local head = new("Frame", { Size = UDim2.new(1,0,0,46), BackgroundTransparency = 1, Parent = sidebar })
+makeLogo(head, 40, UDim2.fromOffset(8, 6))
+new("TextLabel", { Position = UDim2.fromOffset(46,7), Size = UDim2.fromOffset(90,16), BackgroundTransparency = 1, RichText = true, Text = '', Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Parent = head })
+local hs = label(head, "Painel Premium", 9, C.dim); hs.Visible = false; hs.Size = UDim2.fromOffset(90, 12)
+
+do
+	local dragging, startPos, startInput = false, nil, nil
+	head.InputBegan:Connect(function(i) if isPress(i) then dragging, startPos, startInput = true, main.Position, i.Position end end)
+	UserInputService.InputChanged:Connect(function(i)
+		if dragging and isMove(i) then
+			local d = i.Position - startInput
+			main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(i) if isPress(i) then dragging = false end end)
+end
+
+local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(0,50), Size = UDim2.new(1,0,1,-102), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = sidebar }, { list(2), new("UIPadding", { PaddingLeft = UDim.new(0,6), PaddingRight = UDim.new(0,6) }) })
+
+local profile = new("Frame", { AnchorPoint = Vector2.new(0,1), Position = UDim2.new(0,6,1,-6), Size = UDim2.new(1,-12,0,40), BackgroundColor3 = C.row, Parent = sidebar }, { corner(8) })
+new("ImageLabel", { Position = UDim2.fromOffset(6,6), Size = UDim2.fromOffset(28,28), BackgroundColor3 = C.off, Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150", Parent = profile }, { round() })
+local pn = label(profile, player.DisplayName, 10, C.text, Enum.Font.GothamBold); pn.Position = UDim2.fromOffset(40,6); pn.Size = UDim2.new(1,-44,0,14)
+local pr = label(profile, "Premium - Vitalício", 9, C.dim); pr.Position = UDim2.fromOffset(40,21); pr.Size = UDim2.new(1,-44,0,12)
+
+local closeBtn = new("TextButton", { AnchorPoint = Vector2.new(1,0), Position = UDim2.new(1,-8,0,6), Size = UDim2.fromOffset(22,22), BackgroundTransparency = 1, Text = "✕", TextSize = 11, Font = Enum.Font.GothamBold, TextColor3 = C.dim, AutoButtonColor = false, ZIndex = 5, Parent = main })
+closeBtn.MouseEnter:Connect(function() tween(closeBtn, 0.15, { TextColor3 = C.red }) end)
+closeBtn.MouseLeave:Connect(function() tween(closeBtn, 0.15, { TextColor3 = C.dim }) end)
+closeBtn.Activated:Connect(closeMenu)
+
+local view = new("CanvasGroup", { Position = UDim2.fromOffset(148, 8), Size = UDim2.new(1,-156,1,-16), BackgroundTransparency = 1, Parent = main })
+
+-- componentes
+local function toggle(parent, text, default, opts)
+	opts = opts or {}
+	local on = default
+	local row = new("TextButton", { Size = UDim2.new(1,0,0,28), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = parent })
+	local flash = new("Frame", { Size = UDim2.fromScale(1,1), BackgroundColor3 = C.red, BackgroundTransparency = 1, BorderSizePixel = 0, Parent = row }, { corner(6) })
+	local l = label(row, text, 11, C.text); l.Position = UDim2.fromOffset(2,0); l.Size = UDim2.new(1,-92,1,0); l.TextTruncate = Enum.TextTruncate.AtEnd
+	local track = new("Frame", { AnchorPoint = Vector2.new(1,0.5), Position = UDim2.new(1,-2,0.5,0), Size = UDim2.fromOffset(32,16), BorderSizePixel = 0, Parent = row }, { round() })
+	local knob = new("Frame", { Size = UDim2.fromOffset(12,12), BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, Parent = track }, { round() })
+	local extraX = -40
+	if opts.lock then
+		local lk = new("Frame", { AnchorPoint = Vector2.new(1,0.5), Position = UDim2.new(1,extraX,0.5,0), Size = UDim2.fromOffset(20,18), BackgroundTransparency = 1, Parent = row })
+		new("Frame", { Position = UDim2.fromOffset(5,3), Size = UDim2.fromOffset(8,7), BackgroundTransparency = 1, Parent = lk }, { corner(4), new("UIStroke", { Color = Color3.new(1,1,1), Transparency = 0.4, Thickness = 1.3 }) })
+		new("Frame", { Position = UDim2.fromOffset(3,9), Size = UDim2.fromOffset(12,7), BackgroundColor3 = Color3.new(1,1,1), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = lk }, { corner(2) })
+		extraX = extraX - 24
+	end
+	if opts.tag then
+		local tg = label(row, opts.tag, 9, C.dim, Enum.Font.Gotham, Enum.TextXAlignment.Right)
+		tg.AnchorPoint = Vector2.new(1,0.5); tg.Position = UDim2.new(1,extraX,0.5,0); tg.Size = UDim2.fromOffset(36,16)
+	end
+	local function render(animate)
+		local pos = on and UDim2.fromOffset(18,2) or UDim2.fromOffset(2,2)
+		local col = on and C.red or C.off
+		local txtCol = on and Color3.fromRGB(225,200,255) or C.text
+		if animate then
+			tween(knob, 0.25, { Position = pos }, Enum.EasingStyle.Back)
+			tween(track, 0.2, { BackgroundColor3 = col })
+			tween(knob, 0.08, { Size = UDim2.fromOffset(16,12) })
+			task.delay(0.09, function() tween(knob, 0.14, { Size = UDim2.fromOffset(12,12) }, Enum.EasingStyle.Back) end)
+			flash.BackgroundTransparency = on and 0.7 or 0.88
+			tween(flash, 0.45, { BackgroundTransparency = 1 })
+			tween(l, 0.25, { TextColor3 = txtCol })
+		else
+			knob.Position = pos; track.BackgroundColor3 = col; l.TextColor3 = txtCol
+		end
+	end
+	local function fire()
+		if opts.key then espSet(opts.key, on) end
+		if opts.onChange then opts.onChange(on) end
+	end
+	render(false); fire()
+	row.MouseEnter:Connect(function() tween(l, 0.12, { TextColor3 = Color3.new(1,1,1) }) end)
+	row.MouseLeave:Connect(function() tween(l, 0.12, { TextColor3 = on and Color3.fromRGB(225,200,255) or C.text }) end)
+	row.Activated:Connect(function() on = not on; render(true); fire() end)
+	return row
+end
+
+local function slider(parent, text, default, maxVal, suffix, onChange)
+	local row = new("Frame", { Size = UDim2.new(1,0,0,34), BackgroundTransparency = 1, Parent = parent })
+	local l = label(row, text, 11, C.text); l.Position = UDim2.fromOffset(2,0); l.Size = UDim2.new(1,-70,0,18)
+	local v = label(row, "", 10, C.dim, Enum.Font.Gotham, Enum.TextXAlignment.Right); v.AnchorPoint = Vector2.new(1,0); v.Position = UDim2.new(1,-2,0,0); v.Size = UDim2.fromOffset(66,18)
+	local bar = new("Frame", { Position = UDim2.new(0,2,0,24), Size = UDim2.new(1,-4,0,3), BackgroundColor3 = C.off, Parent = row }, { round() })
+	local fill = new("Frame", { Size = UDim2.fromScale(default,1), BackgroundColor3 = C.red, Parent = bar }, { round() })
+	local knob = new("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(default,0.5), Size = UDim2.fromOffset(9,9), BackgroundColor3 = C.red, Parent = bar }, { round() })
+	local hit = new("TextButton", { Position = UDim2.new(0,0,0,-10), Size = UDim2.new(1,0,1,20), BackgroundTransparency = 1, Text = "", Parent = bar })
+	local function show(a) v.Text = math.floor(a * maxVal + 0.5) .. (suffix or "") end
+	show(default)
+	local dragging = false
+	local function set(x)
+		local a = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+		fill.Size = UDim2.fromScale(a, 1); knob.Position = UDim2.fromScale(a, 0.5)
+		show(a)
+		if onChange then onChange(a) end
+	end
+	hit.InputBegan:Connect(function(i) if isPress(i) then dragging = true; tween(knob, 0.12, { Size = UDim2.fromOffset(13,13) }); set(i.Position.X) end end)
+	UserInputService.InputChanged:Connect(function(i) if dragging and isMove(i) then set(i.Position.X) end end)
+	UserInputService.InputEnded:Connect(function(i) if isPress(i) and dragging then dragging = false; tween(knob, 0.15, { Size = UDim2.fromOffset(9,9) }) end end)
+	return row
+end
+
+local function valueRow(parent, text, value)
+	local row = new("Frame", { Size = UDim2.new(1,0,0,28), BackgroundTransparency = 1, Parent = parent })
+	local l = label(row, text, 11, C.text); l.Position = UDim2.fromOffset(2,0); l.Size = UDim2.new(0.5,0,1,0)
+	local v = label(row, value .. "   ›", 10, C.dim, Enum.Font.Gotham, Enum.TextXAlignment.Right); v.AnchorPoint = Vector2.new(1,0); v.Position = UDim2.new(1,-2,0,0); v.Size = UDim2.new(0.5,0,1,0)
+end
+
+local function inputRow(parent, text, default, onChange, digitsOnly)
+	local row = new("Frame", { Size = UDim2.new(1,0,0,30), BackgroundTransparency = 1, Parent = parent })
+	local l = label(row, text, 11, C.text); l.Position = UDim2.fromOffset(2,0); l.Size = UDim2.new(1,-90,1,0)
+	local box = new("TextBox", { AnchorPoint = Vector2.new(1,0.5), Position = UDim2.new(1,-2,0.5,0), Size = UDim2.fromOffset(70,22), BackgroundColor3 = C.row, Text = tostring(default), PlaceholderText = "valor", PlaceholderColor3 = C.dim, Font = Enum.Font.Gotham, TextSize = 11, TextColor3 = C.text, ClearTextOnFocus = false, Parent = row }, { corner(5), new("UIStroke", { Color = C.red, Thickness = 1 }) })
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		local pattern = digitsOnly and "[^%d]" or "[^%d%.]"
+		local clean = box.Text:gsub(pattern, "")
+		if clean ~= box.Text then box.Text = clean end
+		if onChange then onChange(clean) end
+	end)
+	return row
+end
+
+local function toggleWith(parent, text, default, makeExtra, opts)
+	local extra
+	toggle(parent, text, default, { key = opts and opts.key, onChange = function(on)
+		if extra then extra.Visible = on end
+		if opts and opts.onChange then opts.onChange(on) end
+	end })
+	extra = makeExtra(parent)
+	extra.Visible = default
+end
+
+local function note(parent, text)
+	local n = label(parent, text, 9, C.dim); n.Size = UDim2.new(1,0,0,48); n.TextWrapped = true; n.TextYAlignment = Enum.TextYAlignment.Top
+	new("UIPadding", { PaddingLeft = UDim.new(0,2), PaddingTop = UDim.new(0,4), Parent = n })
+end
+local function textRow(parent, text)
+	local l = label(parent, text, 11, C.text); l.Size = UDim2.new(1,0,0,24); new("UIPadding", { PaddingLeft = UDim.new(0,2), Parent = l })
+end
+
+local function segRow(parent, text, options, default, onChange)
+	local row = new("Frame", { Size = UDim2.new(1,0,0,48), BackgroundTransparency = 1, Parent = parent })
+	local l = label(row, text, 11, C.text); l.Position = UDim2.fromOffset(2,0); l.Size = UDim2.new(1,0,0,20)
+	local holder = new("Frame", { Position = UDim2.fromOffset(2,22), Size = UDim2.new(1,-4,0,22), BackgroundTransparency = 1, Parent = row }, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0,4), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local btns = {}
+	local function pick(i, fireIt)
+		for j, b in ipairs(btns) do tween(b, 0.15, { BackgroundColor3 = (j == i) and C.red or C.row }) end
+		if fireIt then btns[i].TextSize = 12; tween(btns[i], 0.25, { TextSize = 9 }, Enum.EasingStyle.Back) end
+		if fireIt and onChange then onChange(options[i][2], options[i][1]) end
+	end
+	for i, o in ipairs(options) do
+		local b = new("TextButton", { LayoutOrder = i, Size = UDim2.new(1/#options, -4*(#options-1)/#options, 1, 0), BackgroundColor3 = (i == default) and C.red or C.row, Text = o[1], Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = C.text, AutoButtonColor = false, Parent = holder }, { corner(5) })
+		btns[i] = b; reg18(b); b.Activated:Connect(function() pick(i, true) end)
+	end
+	if onChange then onChange(options[default][2], options[default][1]) end
+	return row
+end
+
+local function pickRow(parent, text, onClick)
+	local b = new("TextButton", { Size = UDim2.new(1,0,0,26), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = parent })
+	local t = label(b, text, 11, C.text); t.Position = UDim2.fromOffset(2,0); t.Size = UDim2.new(1,-30,1,0); t.TextTruncate = Enum.TextTruncate.AtEnd
+	local ck = label(b, "›", 14, C.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right); ck.AnchorPoint = Vector2.new(1,0); ck.Position = UDim2.new(1,-2,0,0); ck.Size = UDim2.fromOffset(20,26)
+	b.MouseEnter:Connect(function() tween(t, 0.12, { TextColor3 = Color3.new(1,1,1) }) end)
+	b.MouseLeave:Connect(function() tween(t, 0.12, { TextColor3 = C.text }) end)
+	b.Activated:Connect(onClick); return b
+end
+
+local function actionButton(parent, text, onClick)
+	local b = new("TextButton", { Size = UDim2.new(1,0,0,26), BackgroundColor3 = C.red, Text = text, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Color3.new(1,1,1), AutoButtonColor = true, Parent = parent }, { corner(6) })
+	reg18(b)
+	local sc = new("UIScale", { Parent = b })
+	b.Activated:Connect(function() sc.Scale = 0.94; tween(sc, 0.25, { Scale = 1 }, Enum.EasingStyle.Back); onClick() end)
+	return b
+end
+
+local PALETTE ={
+	Color3.fromRGB(255,255,255), Color3.fromRGB(90,255,60), Color3.fromRGB(255,40,40), Color3.fromRGB(40,130,255),
+	Color3.fromRGB(255,220,50), Color3.fromRGB(255,140,30), Color3.fromRGB(200,30,255), Color3.fromRGB(40,230,230),
+	Color3.fromRGB(255,100,180), Color3.fromRGB(150,150,150), Color3.fromRGB(0,0,0), Color3.fromRGB(120,255,180),
+}
+local openPopup
+local function closePopup() if openPopup then openPopup:Destroy(); openPopup = nil end end
+
+local function colorRow(parent, text, default, onPick)
+	local row = new("Frame", { Size = UDim2.new(1,0,0,28), BackgroundTransparency = 1, Parent = parent })
+	local l = label(row, text, 11, C.text); l.Position = UDim2.fromOffset(2,0); l.Size = UDim2.new(1,-40,1,0)
+	local swatch = new("TextButton", { AnchorPoint = Vector2.new(1,0.5), Position = UDim2.new(1,-2,0.5,0), Size = UDim2.fromOffset(18,18), BackgroundColor3 = default or Color3.new(1,1,1), Text = "", AutoButtonColor = false, Parent = row }, { round(), new("UIStroke", { Color = Color3.fromRGB(70,70,80), Thickness = 1 }) })
+	swatch.Activated:Connect(function()
+		closePopup()
+		local overlay = new("Frame", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, ZIndex = 50, Parent = gui })
+		openPopup = overlay
+		local closer = new("TextButton", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = "", ZIndex = 50, Parent = overlay })
+		closer.Activated:Connect(closePopup)
+		local W, H = 132, 102
+		local x = math.clamp(swatch.AbsolutePosition.X - W + 22, 4, gui.AbsoluteSize.X - W - 4)
+		local y = math.clamp(swatch.AbsolutePosition.Y + 24, 4, gui.AbsoluteSize.Y - H - 4)
+		local pop = new("Frame", { Position = UDim2.fromOffset(x,y), Size = UDim2.fromOffset(W,H), BackgroundColor3 = C.panel, ZIndex = 51, Parent = overlay }, { corner(8), new("UIStroke", { Color = C.red, Thickness = 1 }), new("UIPadding", { PaddingLeft = UDim.new(0,8), PaddingTop = UDim.new(0,8), PaddingRight = UDim.new(0,8), PaddingBottom = UDim.new(0,8) }), new("UIGridLayout", { CellSize = UDim2.fromOffset(26,26), CellPadding = UDim2.fromOffset(4,4) }) })
+		local sc = new("UIScale", { Scale = 0.7, Parent = pop }); tween(sc, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+		for _, col in ipairs(PALETTE) do
+			local b = new("TextButton", { BackgroundColor3 = col, Text = "", AutoButtonColor = false, ZIndex = 52, Parent = pop }, { round(), new("UIStroke", { Color = Color3.fromRGB(70,70,80), Thickness = 1 }) })
+			b.Activated:Connect(function() tween(swatch, 0.2, { BackgroundColor3 = col }); if onPick then onPick(col) end; closePopup() end)
+		end
+	end)
+end
+
+local function panel(page, ws, off, title, sub, order)
+	local p = new("Frame", { Size = UDim2.new(ws, off, 1, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, LayoutOrder = order, Parent = page }, { corner(8) })
+	local t = label(p, title, 12, C.text, Enum.Font.GothamBold); t.Position = UDim2.fromOffset(10,6); t.Size = UDim2.new(1,-20,0,14)
+	local s = label(p, sub, 9, C.dim); s.Position = UDim2.fromOffset(10,20); s.Size = UDim2.new(1,-20,0,12)
+	new("Frame", { Position = UDim2.fromOffset(0,36), Size = UDim2.new(1,0,0,1), BackgroundColor3 = C.line, BorderSizePixel = 0, Parent = p })
+	return new("ScrollingFrame", { Position = UDim2.fromOffset(0,38), Size = UDim2.new(1,0,1,-40), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = C.red, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = p }, { list(0), new("UIPadding", { PaddingLeft = UDim.new(0,10), PaddingRight = UDim.new(0,10), PaddingTop = UDim.new(0,2) }) })
+end
+
+local function line(parent, x1, y1, x2, y2, color, thick)
+	local dx, dy = x2 - x1, y2 - y1
+	new("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromOffset((x1+x2)/2, (y1+y2)/2), Size = UDim2.fromOffset(math.sqrt(dx*dx + dy*dy), thick or 2), Rotation = math.deg(math.atan2(dy, dx)), BackgroundColor3 = color or Color3.new(1,1,1), BorderSizePixel = 0, Parent = parent })
+end
+
+-- ========= SKINS + CHAMA =========
+local previewModel
+local look = { shirt = nil, pants = nil, color = nil }
+local flameOn, flameColor = false, Color3.fromRGB(255, 120, 30)
+local originalDesc
+task.spawn(function() pcall(function() originalDesc = Players:GetHumanoidDescriptionFromUserId(player.UserId) end) end)
+
+local function anchorAll(model)
+	for _, d in ipairs(model:GetDescendants()) do if d:IsA("BasePart") then d.Anchored = true end end
+end
+local BODY_PARTS = { "Head", "Torso", "UpperTorso", "LowerTorso", "Left Arm", "Right Arm", "Left Leg", "Right Leg",
+	"LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand",
+	"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" }
+
+local function applyLook(model, isPreview)
+	if not model then return end
+	local hum = model:FindFirstChildOfClass("Humanoid"); if not hum then return end
+	task.spawn(function()
+		if look.color then
+			for _, n in ipairs(BODY_PARTS) do
+				local part = model:FindFirstChild(n)
+				if part and part:IsA("BasePart") then part.Color = look.color end
+			end
+		end
+		if look.shirt or look.pants then
+			local ok, desc = pcall(function() return hum:GetAppliedDescription() end)
+			if ok and desc then
+				if look.shirt then desc.Shirt = tonumber(look.shirt) or 0 end
+				if look.pants then desc.Pants = tonumber(look.pants) or 0 end
+				pcall(function() hum:ApplyDescription(desc) end)
+			end
+		end
+		if isPreview then anchorAll(model) end
+	end)
+end
+local function applyAll() applyLook(previewModel, true); applyLook(player.Character, false) end
+local function restoreLook()
+	look = { shirt = nil, pants = nil, color = nil }
+	if originalDesc then
+		local c = player.Character; local h = c and c:FindFirstChildOfClass("Humanoid")
+		if h then task.spawn(function() pcall(function() h:ApplyDescription(originalDesc) end) end) end
+		if previewModel then
+			local ph = previewModel:FindFirstChildOfClass("Humanoid")
+			if ph then task.spawn(function() pcall(function() ph:ApplyDescription(originalDesc) end); anchorAll(previewModel) end) end
+		end
+	end
+end
+local function setFlame(char)
+	if not char then return end
+	for _, d in ipairs(char:GetDescendants()) do if d.Name == "BnkFlame" then d:Destroy() end end
+	if not flameOn then return end
+	for _, n in ipairs({ "Torso", "UpperTorso", "Head", "Left Leg", "Right Leg", "LeftFoot", "RightFoot" }) do
+		local part = char:FindFirstChild(n)
+		if part and part:IsA("BasePart") then
+			new("Fire", { Name = "BnkFlame", Color = flameColor, SecondaryColor = Color3.fromRGB(255,220,80), Heat = 6, Size = 4, Parent = part })
+		end
+	end
+end
+player.CharacterAdded:Connect(function(c) task.wait(1); applyLook(c, false); setFlame(c) end)
+
+-- ========= ESP REAL =========
+local espFolder = new("Folder", { Name = "ESP_Items", Parent = gui })
+local espCache = {}
+local function removeESPItems(plr)
+	local set = espCache[plr]
+	if set then
+		for _, o in pairs(set) do if typeof(o) == "Instance" then o:Destroy() end end
+		espCache[plr] = nil
+	end
+end
+local function createESPItems(plr)
+	local set = {}
+	set.line = new("Frame", { BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, Visible = false, ZIndex = 3, Parent = espFolder })
+	set.box = new("Frame", { BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = espFolder })
+	set.boxStroke = new("UIStroke", { Color = Color3.new(1,1,1), Thickness = 1.5, Parent = set.box })
+	set.corners = new("Frame", { BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = espFolder })
+	set.cornerParts = {}
+	for i = 1, 8 do
+		set.cornerParts[i] = new("Frame", { BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, Parent = set.corners })
+	end
+	set.fill = new("Frame", { BackgroundColor3 = Color3.new(1,1,1), BackgroundTransparency = 0.8, BorderSizePixel = 0, Visible = false, ZIndex = 1, Parent = espFolder })
+	set.name = new("TextLabel", { BackgroundTransparency = 1, Text = plr.DisplayName, TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1,1,1), Visible = false, ZIndex = 4, Parent = espFolder })
+	set.dist = new("TextLabel", { BackgroundTransparency = 1, TextSize = 11, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(200,200,200), Visible = false, ZIndex = 4, Parent = espFolder })
+	set.hpBg = new("Frame", { BackgroundColor3 = Color3.fromRGB(20,20,24), BorderSizePixel = 0, Visible = false, ZIndex = 3, Parent = espFolder })
+	set.hpFill = new("Frame", { BackgroundColor3 = Color3.fromRGB(60,220,80), BorderSizePixel = 0, ZIndex = 3, Parent = set.hpBg })
+	set.skel = new("Frame", { BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = espFolder })
+	set.skelParts = {}
+	for i = 1, 12 do
+		set.skelParts[i] = new("Frame", { BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, Parent = set.skel })
+	end
+	set.under = new("Frame", { BackgroundColor3 = Color3.fromRGB(150,60,255), BackgroundTransparency = 0.55, BorderSizePixel = 0, Visible = false, ZIndex = 2, Parent = espFolder }, { round(), new("UIStroke", { Color = Color3.fromRGB(215,165,255), Thickness = 1.5, Transparency = 0.2 }) })
+	set.hitbox = new("Frame", { BackgroundColor3 = Color3.fromRGB(190,70,255), BackgroundTransparency = 0.75, BorderSizePixel = 0, Visible = false, ZIndex = 1, Parent = espFolder }, { corner(4), new("UIStroke", { Color = Color3.fromRGB(235,200,255), Thickness = 1.2, Transparency = 0.3 }) })
+	espCache[plr] = set
+	return set
+end
+
+local function hideSet(set)
+	set.line.Visible = false; set.box.Visible = false; set.corners.Visible = false
+	set.fill.Visible = false; set.name.Visible = false; set.dist.Visible = false
+	set.hpBg.Visible = false; set.skel.Visible = false; set.under.Visible = false; set.hitbox.Visible = false
+end
+
+local function getRangeMeters()
+	local r = espValues.range or "100m"
+	if r == "∞" or r == "inf" then return math.huge end
+	return tonumber(r:match("%d+")) or 100
+end
+
+-- guarda referência do personagem p/ aimbot/rage/hitbox
+local enemyRoots = {}
+
+RunService.RenderStepped:Connect(function()
+	if not main.Visible then
+		for _, set in pairs(espCache) do hideSet(set) end
+		return
+	end
+	local cam = camera
+	if not cam then return end
+	local myChar = player.Character
+	local myRoot = myChar and (myChar:FindFirstChild("HumanoidRootPart") or myChar:FindFirstChild("UpperTorso"))
+	local myPos = myRoot and myRoot.Position or Vector3.zero
+	enemyRoots = {}
+
+	local master = espValues.master ~= false
+	local showBox = espValues.box ~= false
+	local showFill = espValues.fill == true
+	local showSkel = espValues.skel ~= false
+	local showHp = espValues.hp ~= false
+	local showName = espValues.name ~= false
+	local showDist = espValues.dist ~= false
+	local showLine = espValues.line == true
+	local showUnder = espValues.under == true
+	local showHitbox = espValues.hitbox == true
+	local boxStyle = espValues.boxstyle or "full"
+	local hpSide = espValues.hpside or "left"
+	local range = getRangeMeters()
+	local rainbow = espValues.rainbow == true
+	local thickness = espValues.thickness or 1.5
+	local tsize = espValues.textsize or 12
+	local rainbowCol = rainbow and Color3.fromHSV((os.clock() * 0.3) % 1, 0.9, 1) or nil
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			local set = espCache[plr] or createESPItems(plr)
+			local char = plr.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso"))
+			local head = char and char:FindFirstChild("Head")
+			local show = master and hum and hum.Health > 0 and root and head
+			if show then
+				local dist = (myPos - root.Position).Magnitude
+				if dist > range then show = false end
+				enemyRoots[plr] = root
+			end
+			if show then
+				local headPos, onScreen = cam:WorldToViewportPoint(head.Position + Vector3.new(0, 1.2, 0))
+				local rootPos, rootOn = cam:WorldToViewportPoint(root.Position - Vector3.new(0, 2.6, 0))
+				if onScreen and rootOn then
+					local topY = headPos.Y
+					local botY = rootPos.Y
+					local h = math.max(botY - topY, 20)
+					local w = h * 0.55
+					local x = headPos.X - w / 2
+
+					local boxCol = rainbowCol or espValues.boxcolor or Color3.new(1,1,1)
+					set.box.Visible = showBox and boxStyle == "full"
+					set.box.Position = UDim2.fromOffset(x, topY)
+					set.box.Size = UDim2.fromOffset(w, h)
+					set.boxStroke.Color = boxCol
+					set.boxStroke.Thickness = thickness
+
+					set.corners.Visible = showBox and boxStyle == "corner"
+					if set.corners.Visible then
+						set.corners.Position = UDim2.fromOffset(x, topY)
+						set.corners.Size = UDim2.fromOffset(w, h)
+						local L = math.min(w, h) * 0.22
+						local cp = set.cornerParts
+						local function place(f, px, py, sx, sy)
+							f.Position = UDim2.fromOffset(px, py)
+							f.Size = UDim2.fromOffset(sx, sy)
+							f.BackgroundColor3 = boxCol
+						end
+						place(cp[1], 0, 0, L, thickness)
+						place(cp[2], 0, 0, thickness, L)
+						place(cp[3], w - L, 0, L, thickness)
+						place(cp[4], w - thickness, 0, thickness, L)
+						place(cp[5], 0, h - thickness, L, thickness)
+						place(cp[6], 0, h - L, thickness, L)
+						place(cp[7], w - L, h - thickness, L, thickness)
+						place(cp[8], w - thickness, h - L, thickness, L)
+					end
+
+					set.fill.Visible = showFill
+					set.fill.Position = UDim2.fromOffset(x, topY)
+					set.fill.Size = UDim2.fromOffset(w, h)
+					set.fill.BackgroundColor3 = boxCol
+
+					if showLine then
+						set.line.Visible = true
+						local sx, sy = cam.ViewportSize.X / 2, cam.ViewportSize.Y
+						local dx, dy = headPos.X - sx, topY - sy
+						set.line.AnchorPoint = Vector2.new(0, 0)
+						set.line.Position = UDim2.fromOffset(sx, sy)
+						set.line.Size = UDim2.fromOffset(math.sqrt(dx*dx + dy*dy), thickness)
+						set.line.Rotation = math.deg(math.atan2(dy, dx))
+						set.line.BackgroundColor3 = rainbowCol or espValues.linecolor or Color3.new(1,1,1)
+					else
+						set.line.Visible = false
+					end
+
+					set.name.Visible = showName
+					set.name.Position = UDim2.fromOffset(x, topY - tsize - 4)
+					set.name.Size = UDim2.fromOffset(w, tsize + 2)
+					set.name.TextSize = tsize
+					set.name.TextColor3 = rainbowCol or espValues.namecolor or Color3.new(1,1,1)
+
+					set.dist.Visible = showDist
+					set.dist.Position = UDim2.fromOffset(x, botY + 2)
+					set.dist.Size = UDim2.fromOffset(w, tsize)
+					set.dist.TextSize = math.max(tsize - 2, 8)
+					set.dist.Text = string.format("%dm", math.floor(dist))
+					set.dist.TextColor3 = espValues.distcolor or Color3.fromRGB(200,200,200)
+
+					if showHp then
+						set.hpBg.Visible = true
+						local hx = (hpSide == "right") and (x + w + 4) or (x - 8)
+						set.hpBg.Position = UDim2.fromOffset(hx, topY)
+						set.hpBg.Size = UDim2.fromOffset(4, h)
+						local frac = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+						set.hpFill.Size = UDim2.fromScale(1, frac)
+						set.hpFill.AnchorPoint = Vector2.new(0, 1)
+						set.hpFill.Position = UDim2.fromScale(0, 1)
+					else
+						set.hpBg.Visible = false
+					end
+
+					if showSkel and hum then
+						set.skel.Visible = true
+						set.skel.Position = UDim2.fromOffset(0, 0)
+						set.skel.Size = UDim2.fromScale(1, 1)
+						local function proj(part)
+							if not part then return nil end
+							local p, on = cam:WorldToViewportPoint(part.Position)
+							if not on then return nil end
+							return Vector2.new(p.X, p.Y)
+						end
+						local headP = proj(head)
+						local ut = proj(char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
+						local lt = proj(char:FindFirstChild("LowerTorso"))
+						local la = proj(char:FindFirstChild("LeftUpperArm") or char:FindFirstChild("Left Arm"))
+						local ra = proj(char:FindFirstChild("RightUpperArm") or char:FindFirstChild("Right Arm"))
+						local lh = proj(char:FindFirstChild("LeftHand") or char:FindFirstChild("Left Arm"))
+						local rh = proj(char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+						local ll = proj(char:FindFirstChild("LeftUpperLeg") or char:FindFirstChild("Left Leg"))
+						local rl = proj(char:FindFirstChild("RightUpperLeg") or char:FindFirstChild("Right Leg"))
+						local lf = proj(char:FindFirstChild("LeftFoot") or char:FindFirstChild("Left Leg"))
+						local rf = proj(char:FindFirstChild("RightFoot") or char:FindFirstChild("Right Leg"))
+						local sp = set.skelParts
+						local idx = 0
+						local function seg(a, b)
+							if not a or not b then return end
+							idx = idx + 1
+							if idx > #sp then return end
+							local f = sp[idx]
+							local dx, dy = b.X - a.X, b.Y - a.Y
+							f.Visible = true
+							f.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+							f.Size = UDim2.fromOffset(math.sqrt(dx*dx + dy*dy), thickness)
+							f.Rotation = math.deg(math.atan2(dy, dx))
+							f.AnchorPoint = Vector2.new(0.5, 0.5)
+							f.BackgroundColor3 = rainbowCol or espValues.skelcolor or Color3.new(1,1,1)
+						end
+						for i = 1, #sp do sp[i].Visible = false end
+						seg(headP, ut); seg(ut, lt or ut)
+						seg(ut, la); seg(la, lh); seg(ut, ra); seg(ra, rh)
+						seg(lt or ut, ll); seg(ll, lf); seg(lt or ut, rl); seg(rl, rf)
+					else
+						set.skel.Visible = false
+					end
+
+					if showUnder then
+						set.under.Visible = true
+						set.under.Position = UDim2.fromOffset(x - 6, botY - 6)
+						set.under.Size = UDim2.fromOffset(w + 12, 12)
+					else
+						set.under.Visible = false
+					end
+
+					if showHitbox then
+						set.hitbox.Visible = true
+						local hs = espValues.hitboxSize or 6
+						local headSize = 4 + hs * 0.5
+						local bodyW = w * 0.8
+						local bodyH = h * 0.7
+						local hx = headPos.X - bodyW / 2
+						local hy = topY + headSize
+						set.hitbox.Position = UDim2.fromOffset(hx, hy)
+						set.hitbox.Size = UDim2.fromOffset(bodyW, bodyH)
+						set.hitbox.BackgroundColor3 = espValues.hitboxcolor or Color3.fromRGB(190,70,255)
+						local stroke = set.hitbox:FindFirstChildOfClass("UIStroke")
+						if stroke then stroke.Color = espValues.hitboxcolor or Color3.fromRGB(190,70,255) end
+					else
+						set.hitbox.Visible = false
+					end
+				else
+					hideSet(set)
+				end
+			else
+				hideSet(set)
+			end
+		end
+	end
+end)
+Players.PlayerRemoving:Connect(removeESPItems)
+
+-- ========= AIMBOT LEGIT =========
+local legitState = { magnet = false, showFov = false, fov = 200, smooth = 0.5, ignoreDowned = false, ignoreBot = false }
+local legitFovCircle = new("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), Size = UDim2.fromOffset(400,400), BackgroundTransparency = 1, Visible = false, ZIndex = 100, Parent = gui }, { round(), new("UIStroke", { Color = C.red, Thickness = 1.5, Transparency = 0.2 }) })
+
+local function findTargetLegit()
+	local best, bestDist = nil, math.huge
+	local camPos = camera.CFrame.Position
+	local center = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+	local fov = legitState.fov
+	for plr, root in pairs(enemyRoots) do
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 then
+			local head = char:FindFirstChild("Head")
+			if head then
+				local screenPos, on = camera:WorldToViewportPoint(head.Position)
+				if on then
+					local d = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+					if d < fov and d < bestDist then
+						best, bestDist = head, d
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+UserInputService.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton2 and legitState.magnet then
+		local target = findTargetLegit()
+		if target then
+			local goal = CFrame.lookAt(camera.CFrame.Position, target.Position)
+			local current = camera.CFrame
+			local smooth = math.clamp(1 - legitState.smooth, 0.05, 0.9)
+			camera.CFrame = current:Lerp(goal, smooth)
+		end
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	legitFovCircle.Visible = legitState.showFov and main.Visible
+	if legitState.showFov then
+		legitFovCircle.Size = UDim2.fromOffset(legitState.fov * 2, legitState.fov * 2)
+		legitFovCircle.Position = UDim2.fromScale(0.5, 0.5)
+	end
+end)
+
+-- ========= AIMBOT RAGE =========
+local rageState = { enabled = false, noRecoil = false, hitbox = true, hitboxSize = 6, fov = 120, dist = 300, pred = 40, hs = 0.3 }
+local rageFov = new("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), Size = UDim2.fromOffset(240,240), BackgroundTransparency = 1, Visible = false, ZIndex = 100, Parent = gui }, { round(), new("UIStroke", { Color = Color3.fromRGB(255,80,80), Thickness = 1.5, Transparency = 0.2 }) })
+local hitboxFolder = Instance.new("Folder", workspace); hitboxFolder.Name = "BnkHitboxes"
+
+local function updateHitboxes()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			local char = plr.Character
+			if char then
+				local root = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso")
+				local existing = hitboxFolder:FindFirstChild(plr.Name)
+				if rageState.hitbox and root then
+					if not existing then
+						local part = Instance.new("Part")
+						part.Name = plr.Name
+						part.Size = Vector3.new(rageState.hitboxSize, rageState.hitboxSize, rageState.hitboxSize)
+						part.Transparency = 1
+						part.CanCollide = false
+						part.Massless = true
+						part.Anchored = true
+						part.Parent = hitboxFolder
+						part.CFrame = root.CFrame
+					end
+				else
+					if existing then existing:Destroy() end
+				end
+			end
+		end
+	end
+	for _, part in ipairs(hitboxFolder:GetChildren()) do
+		local plr = Players:FindFirstChild(part.Name)
+		if plr and plr.Character then
+			local root = plr.Character:FindFirstChild("HumanoidRootPart") or plr.Character:FindFirstChild("UpperTorso")
+			if root then part.CFrame = root.CFrame end
+		else
+			part:Destroy()
+		end
+	end
+end
+
+RunService.RenderStepped:Connect(function()
+	rageFov.Visible = rageState.enabled and main.Visible
+	if rageState.enabled then
+		rageFov.Size = UDim2.fromOffset(rageState.fov * 2, rageState.fov * 2)
+	end
+	if rageState.hitbox then updateHitboxes() end
+	if rageState.enabled then
+		local camPos = camera.CFrame.Position
+		local center = Vector2.new(camera.ViewportSize.X/2, camera.ViewportSize.Y/2)
+		local best, bestDist = nil, math.huge
+		for plr, root in pairs(enemyRoots) do
+			local d = (root.Position - camPos).Magnitude
+			if d <= rageState.dist then
+				local head = plr.Character and plr.Character:FindFirstChild("Head")
+				if head then
+					local sp, on = camera:WorldToViewportPoint(head.Position)
+					if on then
+						local sd = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+						if sd < rageState.fov and sd < bestDist then best, bestDist = head, sd end
+					end
+				end
+			end
+		end
+		if best then
+			camera.CFrame = CFrame.lookAt(camPos, best.Position)
+		end
+	end
+end)
+
+-- ========= JOGADOR (spin, speed, jump, noclip) =========
+local playerState = { spin = false, spinSpeed = 50, speed = false, speedVal = 30, infJump = false, noclip = false }
+UserInputService.JumpRequest:Connect(function()
+	if playerState.infJump then
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.05)
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if root and hum then
+			if playerState.spin then
+				local ang = (os.clock() * playerState.spinSpeed) % 360
+				root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(ang), 0)
+			end
+			if playerState.speed then
+				hum.WalkSpeed = playerState.speedVal
+			else
+				hum.WalkSpeed = 16
+			end
+			if playerState.noclip then
+				for _, d in ipairs(char:GetDescendants()) do
+					if d:IsA("BasePart") and d.CanCollide then d.CanCollide = false end
+				end
+			end
+		end
+	end
+end)
+
+-- ========= PREVIEW =========
+local function previewPanel(page, order)
+	local p = new("Frame", { Size = UDim2.new(0.26,-6,1,0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, LayoutOrder = order, Parent = page }, { corner(8) })
+	local t = label(p, "ESP PREVIEW", 10, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center); t.Size = UDim2.new(1,0,0,26)
+	local stage = new("Frame", { AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,34), Size = UDim2.fromOffset(100,196), BackgroundTransparency = 1, Parent = p })
+	local stageScale = new("UIScale", { Parent = stage })
+	local function reg(key, obj)
+		local sc = new("UIScale", { Parent = obj })
+		espListeners[key] = function(v)
+			if v then obj.Visible = true; sc.Scale = 0.6; tween(sc, 0.25, { Scale = 1 }, Enum.EasingStyle.Back) else obj.Visible = false end
+		end
+		if espValues[key] ~= nil then obj.Visible = espValues[key] end
+	end
+	local boxHolder = new("Frame", { Position = UDim2.fromOffset(12,18), Size = UDim2.fromOffset(76,150), BackgroundTransparency = 1, Parent = stage })
+	local vp = new("ViewportFrame", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Parent = boxHolder })
+	local cam = new("Camera", { FieldOfView = 40, Parent = vp }); vp.CurrentCamera = cam
+	local model
+	task.spawn(function()
+		local ok, m = pcall(function() return Players:CreateHumanoidModelFromUserId(player.UserId) end)
+		if ok and m then
+			model = m; previewModel = m; m.Parent = vp
+			anchorAll(m)
+			local hum = m:FindFirstChildOfClass("Humanoid"); if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+			m:PivotTo(CFrame.new(0,0,0))
+			local cf, size = m:GetBoundingBox()
+			cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0,0,-size.Y*1.35), cf.Position)
+			applyLook(m, true)
+		else
+			vp:Destroy()
+			new("ImageLabel", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150", Parent = boxHolder })
+		end
+	end)
+	local fillBox = new("Frame", { Position = UDim2.fromOffset(12,18), Size = UDim2.fromOffset(76,150), BackgroundColor3 = Color3.new(1,1,1), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = stage })
+	espListeners.fill = function(v) tween(fillBox, 0.25, { BackgroundTransparency = v and 0.82 or 1 }) end
+	if espValues.fill ~= nil then fillBox.BackgroundTransparency = espValues.fill and 0.82 or 1 end
+	local outline = new("Frame", { Position = UDim2.fromOffset(12,18), Size = UDim2.fromOffset(76,150), BackgroundTransparency = 1, Parent = stage })
+	local outStroke = new("UIStroke", { Color = Color3.new(1,1,1), Thickness = 1.5, Parent = outline })
+	local corners = new("Frame", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Visible = false, Parent = stage })
+	do
+		local x1, y1, x2, y2, L = 12, 18, 88, 168, 16
+		line(corners, x1, y1, x1 + L, y1, nil, 1.5); line(corners, x1, y1, x1, y1 + L, nil, 1.5)
+		line(corners, x2, y1, x2 - L, y1, nil, 1.5); line(corners, x2, y1, x2, y1 + L, nil, 1.5)
+		line(corners, x1, y2, x1 + L, y2, nil, 1.5); line(corners, x1, y2, x1, y2 - L, nil, 1.5)
+		line(corners, x2, y2, x2 - L, y2, nil, 1.5); line(corners, x2, y2, x2, y2 - L, nil, 1.5)
+	end
+	local boxOn, boxStyle = true, "full"
+	local function updateBox() outline.Visible = boxOn and boxStyle == "full"; corners.Visible = boxOn and boxStyle == "corner" end
+	espListeners.box = function(v) boxOn = v; updateBox() end
+	espListeners.boxstyle = function(v) boxStyle = v; updateBox() end
+	if espValues.box ~= nil then boxOn = espValues.box end
+	if espValues.boxstyle ~= nil then boxStyle = espValues.boxstyle end
+	updateBox()
+	local skeleton = new("Frame", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Parent = stage })
+	new("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromOffset(50,40), Size = UDim2.fromOffset(13,13), BackgroundTransparency = 1, Parent = skeleton }, { round(), new("UIStroke", { Color = Color3.new(1,1,1), Thickness = 2 }) })
+	line(skeleton, 50, 47, 50, 100)
+	line(skeleton, 50, 56, 35, 60); line(skeleton, 50, 56, 65, 60)
+	line(skeleton, 35, 60, 30, 82); line(skeleton, 30, 82, 35, 100)
+	line(skeleton, 65, 60, 70, 82); line(skeleton, 70, 82, 65, 100)
+	line(skeleton, 50, 100, 42, 132); line(skeleton, 42, 132, 40, 162)
+	line(skeleton, 50, 100, 58, 132); line(skeleton, 58, 132, 60, 162)
+	reg("skel", skeleton)
+	local tracer = new("Frame", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Parent = stage })
+	line(tracer, -22, -8, 18, 18, Color3.new(1,1,1), 1.5)
+	reg("line", tracer)
+	local hp = new("Frame", { Position = UDim2.fromOffset(4,18), Size = UDim2.fromOffset(3,150), BackgroundColor3 = C.off, BorderSizePixel = 0, Parent = stage })
+	new("Frame", { AnchorPoint = Vector2.new(0,1), Position = UDim2.fromScale(0,1), Size = UDim2.fromScale(1, 0.82), BackgroundColor3 = Color3.fromRGB(60,220,80), BorderSizePixel = 0, Parent = hp })
+	reg("hp", hp)
+	espListeners.hpside = function(v) hp.Position = UDim2.fromOffset(v == "right" and 92 or 4, 18) end
+	if espValues.hpside ~= nil then espListeners.hpside(espValues.hpside) end
+	local nm = label(stage, "BNK SENSI X", 9, C.red, Enum.Font.GothamBold, Enum.TextXAlignment.Center); nm.Position = UDim2.fromOffset(0,2); nm.Size = UDim2.new(1,0,0,12); reg("name", nm)
+	local under = new("Frame", { Position = UDim2.fromOffset(10,160), Size = UDim2.fromOffset(80,14), BackgroundColor3 = Color3.fromRGB(150,60,255), BackgroundTransparency = 0.55, BorderSizePixel = 0, Visible = false, ZIndex = 4, Parent = stage }, { round(), new("UIStroke", { Color = Color3.fromRGB(215,165,255), Thickness = 1.5, Transparency = 0.2 }) })
+	reg("under", under)
+	local hbox = new("Frame", { Position = UDim2.fromOffset(0,0), Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Visible = false, ZIndex = 5, Parent = stage })
+	local function hpart(x, y, w, h, r)
+		new("Frame", { Position = UDim2.fromOffset(x,y), Size = UDim2.fromOffset(w,h), BackgroundColor3 = Color3.fromRGB(190,70,255), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 5, Parent = hbox }, { r and round() or corner(3), new("UIStroke", { Color = Color3.fromRGB(235,200,255), Thickness = 1.2, Transparency = 0.25 }) })
+	end
+	hpart(34, 20, 32, 30, true); hpart(27, 52, 46, 50, false); hpart(29, 104, 18, 54, false); hpart(53, 104, 18, 54, false)
+	reg("hitbox", hbox)
+	local ds = label(stage, "42m", 9, C.dim, Enum.Font.Gotham, Enum.TextXAlignment.Center); ds.Position = UDim2.fromOffset(0,170); ds.Size = UDim2.new(1,0,0,12); reg("dist", ds)
+	local rg = label(p, "Alcance: 100m", 9, C.red, Enum.Font.GothamBold, Enum.TextXAlignment.Center); rg.Position = UDim2.new(0,0,0,236); rg.Size = UDim2.new(1,0,0,12)
+	local function showRange() rg.Text = T("Alcance") .. ": " .. (espValues.range or "100m") end
+	espListeners.range = function() showRange() end
+	showRange(); rangeRefresh = showRange
+	espListeners.master = function(v)
+		if v then stage.Visible = true; stageScale.Scale = 0.7; tween(stageScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back) else stage.Visible = false end
+	end
+	if espValues.master ~= nil then stage.Visible = espValues.master end
+	local rainbow = false
+	espListeners.rainbow = function(v) rainbow = v; if not v then outStroke.Color = Color3.new(1,1,1); for _, c in ipairs(corners:GetChildren()) do c.BackgroundColor3 = Color3.new(1,1,1) end end end
+	if espValues.rainbow ~= nil then rainbow = espValues.rainbow end
+	RunService.Heartbeat:Connect(function()
+		if not main.Visible then return end
+		local tt = os.clock()
+		if rainbow then
+			local col = Color3.fromHSV((tt * 0.3) % 1, 0.9, 1)
+			outStroke.Color = col
+			for _, c in ipairs(corners:GetChildren()) do c.BackgroundColor3 = col end
+		end
+		if model then model:PivotTo(CFrame.new(0,0,0) * CFrame.Angles(0, (tt * 1.2) % (math.pi * 2), 0)) end
+	end)
+end
+
+local function avatarCard(page, order)
+	local p = new("Frame", { Size = UDim2.new(0.26,-6,1,0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, LayoutOrder = order, Parent = page }, { corner(8) })
+	local t = label(p, "MEU PERSONAGEM", 10, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center); t.Size = UDim2.new(1,0,0,26)
+	local vp = new("ViewportFrame", { Position = UDim2.fromOffset(0,30), Size = UDim2.new(1,0,1,-56), BackgroundTransparency = 1, Parent = p })
+	local cam = new("Camera", { FieldOfView = 40, Parent = vp }); vp.CurrentCamera = cam
+	local nm = label(p, player.DisplayName, 10, C.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center); nm.AnchorPoint = Vector2.new(0,1); nm.Position = UDim2.new(0,0,1,-6); nm.Size = UDim2.new(1,0,0,14)
+	local model
+	task.spawn(function()
+		local ok, m = pcall(function() return Players:CreateHumanoidModelFromUserId(player.UserId) end)
+		if ok and m then
+			model = m; m.Parent = vp; anchorAll(m); m:PivotTo(CFrame.new(0,0,0))
+			local cf, size = m:GetBoundingBox()
+			cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0,0,-size.Y*1.35), cf.Position)
+		end
+	end)
+	RunService.Heartbeat:Connect(function()
+		if not main.Visible or not page.Visible then return end
+		if model then model:PivotTo(CFrame.new(0,0,0) * CFrame.Angles(0, (os.clock() * 1.2) % (math.pi * 2), 0)) end
+	end)
+end
+
+-- ========= PÁGINAS =========
+local pages, subBtns, groups = {}, {}, {}
+local function addPage(id)
+	local page = new("Frame", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Visible = false, Parent = view }, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0,8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	pages[id] = page; return page
+end
+local function selectPage(id, instant)
+	closePopup()
+	for n, p in pairs(pages) do p.Visible = (n == id) end
+	for n, b in pairs(subBtns) do
+		local active = (n == id)
+		tween(b.label, 0.2, { TextColor3 = active and C.text or C.dim })
+		b.bar.Visible = active
+		tween(b.btn, 0.2, { BackgroundTransparency = active and 0.9 or 1 })
+	end
+	if not instant then
+		view.GroupTransparency = 1; view.Position = UDim2.fromOffset(148, 22)
+		tween(view, 0.3, { GroupTransparency = 0, Position = UDim2.fromOffset(148, 8) })
+	end
+end
+
+-- Legit
+do
+	local pg = addPage("legit")
+	local l = panel(pg, 0.5, -4, "Aimbot", "Funções de mira legit", 1)
+	toggle(l, "Magnet", false, { lock = true, onChange = function(on) legitState.magnet = on end })
+	toggle(l, "Mostrar FOV", false, { onChange = function(on) legitState.showFov = on end })
+	toggle(l, "Ignorar Derrubados", false, { onChange = function(on) legitState.ignoreDowned = on end })
+	toggle(l, "Ignorar Bot", false, { onChange = function(on) legitState.ignoreBot = on end })
+	toggle(l, "Alerta de Inimigos", true)
+	toggle(l, "Visible Check", true)
+	toggle(l, "Kill In Chest", false)
+	toggle(l, "Atributar Arma", true)
+	local r = panel(pg, 0.5, -4, "Configuração", "Ajustes da função selecionada", 2)
+	valueRow(r, "Nível", "x4 (0.65x)")
+	slider(r, "FOV", 0.5, 400, "", function(a) legitState.fov = math.floor(a * 400) end)
+	slider(r, "Suavidade Legit", 0.5, 100, "%", function(a) legitState.smooth = a end)
+	note(r, "Reduz o intervalo entre tiros. Nível maior = atira mais rápido. Se a opção estiver ligada, ela tem prioridade.")
+end
+
+-- Rage
+do
+	local pg = addPage("rage")
+	local l = panel(pg, 0.5, -4, "Aimbot Rage", "Funções de mira rage", 1)
+	toggle(l, "Rotation V2", false, { lock = true, onChange = function(on) rageState.enabled = on end })
+	toggle(l, "Sem Recuo", false, { lock = true, onChange = function(on) rageState.noRecoil = on end })
+	toggleWith(l, "Hitbox Invisível", true, function(p) return slider(p, "Tamanho da Hitbox", 0.4, 50, "", function(a) rageState.hitboxSize = 1 + math.floor(a * 20) end) end, { onChange = function(on) rageState.hitbox = on end })
+	local r = panel(pg, 0.5, -4, "Configuração", "Ajustes da função selecionada", 2)
+	slider(r, "FOV", 0.6, 200, " px", function(a) rageState.fov = math.floor(a * 200) end)
+	slider(r, "Distância", 0.33, 300, " m", function(a) rageState.dist = math.floor(a * 300) end)
+	slider(r, "Predição", 0.4, 100, " ms", function(a) rageState.pred = math.floor(a * 100) end)
+	slider(r, "HS Chance", 0.8, 100, "%", function(a) rageState.hs = a end)
+	toggle(r, "Mostrar FOV", true)
+end
+
+-- ESP
+do
+	local pg = addPage("esp")
+	local l = panel(pg, 0.37, -5, "Player ESP", "Visual dos inimigos", 1)
+	toggle(l, "Ativar ESP", true, { key = "master" })
+	toggle(l, "Linha ESP", false, { key = "line" })
+	toggle(l, "Caixa ESP", true, { key = "box" })
+	segRow(l, "Estilo da Caixa", { { "Completa", "full" }, { "Incompleta", "corner" } }, 1, function(v) espSet("boxstyle", v) end)
+	toggle(l, "Preenchimento", false, { key = "fill" })
+	toggle(l, "Esqueleto", true, { key = "skel" })
+	toggle(l, "Barra de Vida", true, { key = "hp" })
+	segRow(l, "Posição da Vida", { { "Esquerda", "left" }, { "Direita", "right" } }, 1, function(v) espSet("hpside", v) end)
+	toggle(l, "Nome do Inimigo", true, { key = "name" })
+	toggle(l, "Distância", true, { key = "dist" })
+	toggle(l, "Under Player", false, { key = "under" })
+	toggle(l, "Hitbox", false, { key = "hitbox" })
+	local m = panel(pg, 0.37, -5, "Opções Extras", "Ajustes adicionais do ESP", 2)
+	toggle(m, "Ranking", false)
+	toggle(m, "Linha de Origem", false)
+	toggle(m, "Modo Wukong", true, { tag = "None" })
+	toggle(m, "ESP Arco-Íris", false, { key = "rainbow" })
+	toggle(m, "Ignorar Treino", false)
+	toggle(m, "Temporizador", false)
+	toggle(m, "Ignorar Bots", false)
+	toggle(m, "Modo Streamer", false, { tag = "None" })
+	toggle(m, "Contador de Players", true, { key = "counter" })
+	toggle(m, "Overlay de Funções", false)
+	segRow(m, "Distância ESP", { { "100m", "100" }, { "500m", "500" }, { "1000m", "1000" }, { "∞", "inf" } }, 1, function(v, lbl) espSet("range", lbl) end)
+	previewPanel(pg, 3)
+end
+
+-- Cores
+do
+	local pg = addPage("cores")
+	local l = panel(pg, 0.5, -4, "Cores", "Cores do ESP", 1)
+	colorRow(l, "Cor do Alvo", Color3.fromRGB(90,255,60), function(col) espSet("boxcolor", col); espSet("linecolor", col); espSet("namecolor", col); espSet("skelcolor", col) end)
+	colorRow(l, "Cor do Nome", Color3.new(1,1,1), function(col) espSet("namecolor", col) end)
+	colorRow(l, "Cor da Linha", Color3.new(1,1,1), function(col) espSet("linecolor", col) end)
+	colorRow(l, "Cor da Caixa", Color3.new(1,1,1), function(col) espSet("boxcolor", col) end)
+	colorRow(l, "Cor do Esqueleto", Color3.new(1,1,1), function(col) espSet("skelcolor", col) end)
+	colorRow(l, "Cor da Distância", Color3.fromRGB(200,200,200), function(col) espSet("distcolor", col) end)
+	colorRow(l, "Cor da Hitbox", Color3.fromRGB(190,70,255), function(col) espSet("hitboxcolor", col) end)
+	local r = panel(pg, 0.5, -4, "Estilo", "Ajustes visuais do ESP", 2)
+	valueRow(r, "Posição da Linha", "Cima")
+	slider(r, "Tamanho do Texto", 0.5, 20, "", function(a) espSet("textsize", math.max(8, math.floor(a * 20))) end)
+	slider(r, "Espessura", 0.2, 5, "", function(a) espSet("thickness", 0.5 + a * 4) end)
+end
+
+-- Jogador
+do
+	local pg = addPage("jogador")
+	local l = panel(pg, 0.37, -5, "Jogador", "Ajustes do personagem", 1)
+	toggleWith(l, "Spin Bot", false, function(p) return slider(p, "Spin Speed", 0.5, 100, "", function(a) playerState.spinSpeed = math.floor(a * 360) end) end, { onChange = function(on) playerState.spin = on end })
+	toggle(l, "Goul Hack", false)
+	toggleWith(l, "Speed", false, function(p) return slider(p, "Velocidade", 0.3, 100, "", function(a) playerState.speedVal = 16 + math.floor(a * 100) end) end, { onChange = function(on) playerState.speed = on end })
+	toggle(l, "Infinity Jump", false, { onChange = function(on) playerState.infJump = on end })
+	toggle(l, "Noclip", false, { onChange = function(on) playerState.noclip = on end })
+	local r = panel(pg, 0.37, -5, "Jogo", "Gráficos e desempenho", 2)
+	toggle(r, "Melhorar Gráfico", false)
+	toggle(r, "Otimizar Jogo", false)
+	toggle(r, "Remover Efeitos", false)
+	toggle(r, "Remover Animações", false)
+	avatarCard(pg, 3)
+end
+
+-- Config
+do
+	local pg = addPage("config")
+	local l = panel(pg, 0.5, -4, "Config", "Preferências do painel", 1)
+	toggle(l, "Salvar ao sair", true)
+	toggle(l, "Auto Load", false)
+	toggle(l, "Notificações", true)
+	local r = panel(pg, 0.5, -4, "Idioma", "Idioma e tamanho", 2)
+	segRow(r, "Idioma", { { "PT-BR", "pt" }, { "English", "en" }, { "Español", "es" } }, 1, function(v) if setLang then setLang(v) end end)
+	slider(r, "Tamanho", 0.5, 100, "%", function(a) mainScale.Scale = 0.7 + a * 0.6 end)
+end
+
+-- Info
+do
+	local pg = addPage("info")
+	local l = panel(pg, 0.5, -4, "Account", "Dados da conta", 1)
+	textRow(l, "User: " .. player.Name)
+	textRow(l, "Expira em: Vitalício")
+	textRow(l, "Versão: 1.0")
+	local r = panel(pg, 0.5, -4, "Game", "Opções do painel", 2)
+	toggle(r, "Auto Save", true)
+	toggle(r, "Auto Load", false)
+end
+
+setLang = function(code)
+	LANG = code
+	for _, e in ipairs(i18n) do
+		local tr = TR[e.orig]
+		if tr then e.inst.Text = (code == "pt") and e.orig or (tr[code] or e.orig) end
+	end
+	updateCounter(); if rangeRefresh then rangeRefresh() end
+end
+
+local NAV = {
+	{ "Mira", "◎", { { "Legit", "legit" }, { "Rage", "rage" } } },
+	{ "Visuais", "◉", { { "Player ESP", "esp" }, { "Cores", "cores" } } },
+	{ "Jogador", "▲", nil, "jogador" },
+	{ "Config", "✱", nil, "config" },
+	{ "Info", "ⓘ", nil, "info" },
+}
+local function expand(target)
+	for _, g in ipairs(groups) do
+		local open = (g == target)
+		if g.subs then g.subs.Visible = open end
+		if g.hasSubs then tween(g.chev, 0.2, { Rotation = open and 90 or 0 }) end
+		tween(g.head, 0.2, { BackgroundTransparency = open and 0.92 or 1 })
+	end
+end
+for order, info in ipairs(NAV) do
+	local name, icon, subs, direct = info[1], info[2], info[3], info[4]
+	local holder = new("Frame", { LayoutOrder = order, Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = nav }, { list(1) })
+	local hd = new("TextButton", { LayoutOrder = 1, Size = UDim2.new(1,0,0,28), BackgroundColor3 = C.red, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = holder }, { corner(6) })
+	local ic = label(hd, icon, 12, Color3.new(1,1,1), Enum.Font.GothamBold, Enum.TextXAlignment.Center); ic.TextTransparency = 0.25; ic.Size = UDim2.fromOffset(24,28)
+	local nm = label(hd, name, 11, C.text, Enum.Font.GothamMedium); nm.Position = UDim2.fromOffset(28,0); nm.Size = UDim2.new(1,-50,1,0)
+	local chev = label(hd, subs and "›" or "", 14, C.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center); chev.AnchorPoint = Vector2.new(1,0); chev.Position = UDim2.new(1,-2,0,0); chev.Size = UDim2.fromOffset(20,28)
+	hd.MouseEnter:Connect(function() tween(nm, 0.12, { TextColor3 = Color3.new(1,1,1) }) end)
+	hd.MouseLeave:Connect(function() tween(nm, 0.12, { TextColor3 = C.text }) end)
+	local g = { head = hd, chev = chev, hasSubs = subs ~= nil }; table.insert(groups, g)
+	if subs then
+		local subHolder = new("Frame", { LayoutOrder = 2, Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false, Parent = holder }, { list(1) })
+		g.subs = subHolder
+		for _, s in ipairs(subs) do
+			local sname, sid = s[1], s[2]
+			local sb = new("TextButton", { Size = UDim2.new(1,0,0,24), BackgroundColor3 = Color3.new(1,1,1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = subHolder }, { corner(5) })
+			local bar = new("Frame", { Position = UDim2.fromOffset(6,5), Size = UDim2.fromOffset(2,14), BackgroundColor3 = C.red, BorderSizePixel = 0, Visible = false, Parent = sb }, { round() })
+			local sl = label(sb, sname, 10, C.dim); sl.Position = UDim2.fromOffset(16,0); sl.Size = UDim2.new(1,-20,1,0)
+			subBtns[sid] = { btn = sb, label = sl, bar = bar }
+			sb.Activated:Connect(function() selectPage(sid, false) end)
+		end
+		hd.Activated:Connect(function() expand(g); selectPage(subs[1][2], false) end)
+	else
+		subBtns[direct] = { btn = hd, label = nm, bar = new("Frame", { Visible = false, Size = UDim2.new(), Parent = hd }) }
+		hd.Activated:Connect(function() expand(g); selectPage(direct, false) end)
+	end
+end
+expand(groups[2]); selectPage("esp", true)
+
+-- animação de execução
+do
+	local ld = new("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), Size = UDim2.fromOffset(260,150), BackgroundColor3 = C.bg, ZIndex = 80, Parent = gui }, { corner(12), new("UIStroke", { Color = C.red, Thickness = 1.5 }) })
+	local ldScale = new("UIScale", { Scale = 0.6, Parent = ld }); tween(ldScale, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	makeLogo(ld, 58, UDim2.new(0.5, -67, 0, 8))
+	new("TextLabel", { Position = UDim2.fromOffset(0,68), Size = UDim2.new(1,0,0,18), BackgroundTransparency = 1, RichText = true, Text = 'PAINEL PREMIUM', Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, Parent = ld })
+	local st = label(ld, "Iniciando...", 10, C.dim, Enum.Font.Gotham, Enum.TextXAlignment.Center); st.Position = UDim2.fromOffset(0,92); st.Size = UDim2.new(1,0,0,14)
+	local barBg = new("Frame", { Position = UDim2.fromOffset(24,120), Size = UDim2.new(1,-48,0,4), BackgroundColor3 = C.off, BorderSizePixel = 0, Parent = ld }, { round() })
+	local barFill = new("Frame", { Size = UDim2.fromScale(0,1), BackgroundColor3 = C.red, BorderSizePixel = 0, Parent = barBg }, { round() })
+	task.spawn(function()
+		local steps = { "Iniciando...", "Carregando módulos...", "Preparando painel...", "Pronto!" }
+		for i, s in ipairs(steps) do st.Text = s; tween(barFill, 0.55, { Size = UDim2.fromScale(i/#steps, 1) }); task.wait(0.65) end
+		tween(ldScale, 0.25, { Scale = 0.8 }); task.wait(0.2); ld:Destroy(); openMenu()
+	end)
+end
