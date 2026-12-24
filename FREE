@@ -1,0 +1,457 @@
+-- BNK CHEAT — Chams atrás das paredes + Aimbot Rage + CamHack (mobile + PC)
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local Players = game:GetService("Players")
+local WS = game:GetService("Workspace")
+local plr = Players.LocalPlayer
+local playerGui = plr:WaitForChild("PlayerGui")
+
+local pai = playerGui
+if pai:FindFirstChild("PainelBNK") then pai.PainelBNK:Destroy() end
+if pai:FindFirstChild("BNK_FovGui") then pai.BNK_FovGui:Destroy() end
+if workspace:FindFirstChild("BNK_ChamsFolder") then workspace.BNK_ChamsFolder:Destroy() end
+
+local rgb, xy = Color3.fromRGB, UDim2.fromOffset
+local FUNDO, CARD, TOPO, LINHA = rgb(19,19,22), rgb(25,25,29), rgb(38,38,44), rgb(52,52,60)
+local BRANCO, CINZA, VERM = rgb(240,240,243), rgb(125,125,135), rgb(225,30,40)
+local VERDE = rgb(60,220,80)
+local VERM_CHAMS = rgb(230,30,40)
+
+local function novo(c,p,d) local o=Instance.new(c) for k,v in pairs(p) do o[k]=v end o.Parent=d return o end
+local function canto(o,r) novo("UICorner",{CornerRadius=UDim.new(0,r or 5)},o) return o end
+local function frame(x,y,w,h,cor,d) return novo("Frame",{Position=xy(x,y),Size=xy(w,h),BackgroundColor3=cor,BorderSizePixel=0},d) end
+local function texto(t,x,y,w,h,cor,d)
+	return novo("TextLabel",{Text=t,Position=xy(x,y),Size=xy(w,h),TextColor3=cor,TextSize=10,Font=Enum.Font.GothamBold,
+		BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left},d)
+end
+local function botao(t,x,y,w,h,d)
+	return canto(novo("TextButton",{Text=t,Position=xy(x,y),Size=xy(w,h),TextColor3=BRANCO,TextSize=10,Font=Enum.Font.GothamBold,
+		BackgroundColor3=CARD,BorderSizePixel=0,AutoButtonColor=false},d))
+end
+local function borda(o) novo("UIStroke",{Color=LINHA,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},o) end
+
+local gui = novo("ScreenGui",{Name="PainelBNK",ResetOnSpawn=false,IgnoreGuiInset=true},pai)
+local BASE = math.min(1.3, gui.AbsoluteSize.X/430, gui.AbsoluteSize.Y/330)
+local janela = canto(frame(0,0,412,262,FUNDO,gui),6)
+janela.AnchorPoint, janela.Position, janela.Active = Vector2.new(.5,.5), UDim2.new(.5,0,.55,0), true
+novo("UIScale",{Scale=BASE},janela)
+local cab = canto(frame(58,9,318,34,CARD,janela),8)
+texto("Olá!\nVersão Grátis",214,0,70,34,CINZA,cab)
+local foto = canto(frame(284,4,26,26,TOPO,cab),13)
+canto(frame(9,5,8,8,BRANCO,foto),4)
+canto(frame(6,15,14,7,BRANCO,foto),4)
+local rodape = texto("BNK CHEAT",0,246,412,14,CINZA,janela)
+rodape.TextXAlignment, rodape.TextSize = Enum.TextXAlignment.Center, 9
+
+local aviso = botao("",0,0,210,30,gui)
+aviso.AnchorPoint, aviso.Position, aviso.Visible = Vector2.new(1,0), UDim2.new(1,-10,0,50), false
+borda(aviso)
+local vez = 0
+local function avisar(msg)
+	vez += 1
+	local minha = vez
+	aviso.Text, aviso.Visible = "!  "..msg, true
+	task.delay(2,function() if minha==vez then aviso.Visible=false end end)
+end
+
+-- =========== ESTADO ===========
+local estado = {
+	aimbot = false,
+	bind = "TOUCH",
+	aimAtivo = false,
+	camHack = false,
+	fov = 380,
+	mirarCabeca = true,
+	-- Chams sempre ligado
+	chamsVisivel = VERDE,       -- cor quando visível
+	chamsParede  = VERM_CHAMS,  -- cor quando atrás da parede
+}
+local fovOriginal = nil
+
+-- =========== HELPERS ===========
+local function camAtual()
+	return workspace.CurrentCamera or WS.CurrentCamera
+end
+
+local function isEnemy(targetPlr)
+	if targetPlr == plr then return false end
+	if targetPlr.Team ~= nil and plr.Team ~= nil and targetPlr.Team == plr.Team then return false end
+	local function teamOf(p)
+		local c = p.Character
+		if not c then return nil end
+		local t = c:GetAttribute("Team") or c:GetAttribute("team") or c:GetAttribute("TeamId") or c:GetAttribute("Side")
+		if t == nil then
+			local hum = c:FindFirstChildOfClass("Humanoid")
+			if hum then t = hum:GetAttribute("Team") or hum:GetAttribute("team") or hum:GetAttribute("TeamId") end
+		end
+		return t
+	end
+	local ta, tb = teamOf(plr), teamOf(targetPlr)
+	if ta ~= nil and tb ~= nil and ta == tb then return false end
+	return true
+end
+
+local function getChar(p)
+	local c = p and p.Character
+	if not c or not c.Parent then return nil end
+	return c
+end
+
+local function getPart(p, nomes)
+	local c = getChar(p)
+	if not c then return nil end
+	for _, n in ipairs(nomes) do
+		local part = c:FindFirstChild(n, true)
+		if part and part:IsA("BasePart") then return part end
+	end
+	return nil
+end
+
+local function getHum(p)
+	local c = getChar(p)
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local function visivelParaMim(alvoPart, alvoChar)
+	if not alvoPart or not alvoChar then return false end
+	local cam = camAtual()
+	if not cam then return false end
+	local origem = cam.CFrame.Position
+	local direcao = alvoPart.Position - origem
+	local dist = direcao.Magnitude
+	if dist < 1 then return true end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	local filtro = {}
+	if plr.Character then table.insert(filtro, plr.Character) end
+	table.insert(filtro, alvoChar)
+	if chamsFolder then table.insert(filtro, chamsFolder) end
+	ray.FilterDescendantsInstances = filtro
+	ray.IgnoreWater = true
+	local hit = workspace:Raycast(origem, direcao.Unit * dist, ray)
+	if hit == nil then return true end
+	return hit.Instance:IsDescendantOf(alvoChar)
+end
+
+local function acharAlvo()
+	local cam = camAtual()
+	if not cam then return nil end
+	local centro = Vector2.new(cam.ViewportSize.X/2, cam.ViewportSize.Y/2)
+	local melhor, melhorScore = nil, math.huge
+	for _, p in ipairs(Players:GetPlayers()) do
+		if isEnemy(p) then
+			local hum = getHum(p)
+			if hum and hum.Health > 0 then
+				local char = getChar(p)
+				local alvo = nil
+				if estado.mirarCabeca then alvo = getPart(p, {"Head"}) end
+				if not alvo then alvo = getPart(p, {"UpperTorso","Torso","HumanoidRootPart"}) end
+				if alvo and char then
+					local sp, on = cam:WorldToViewportPoint(alvo.Position)
+					if on and sp.Z > 0 then
+						local dCentro = (Vector2.new(sp.X, sp.Y) - centro).Magnitude
+						if dCentro <= estado.fov and dCentro < melhorScore then
+							if visivelParaMim(alvo, char) then
+								melhor, melhorScore = alvo, dCentro
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return melhor
+end
+
+-- =========== CAMERA HACK ===========
+local function aplicarCamHack(on)
+	local cam = camAtual()
+	if not cam then return end
+	if on then
+		if fovOriginal == nil then fovOriginal = cam.FieldOfView end
+		cam.FieldOfView = 100
+	else
+		if fovOriginal then cam.FieldOfView = fovOriginal end
+	end
+end
+
+-- =========== CHAMS (SEMPRE LIGADO — ATRAVÉS DAS PAREDES) ===========
+local chamsFolder = nil
+local chamsCache = {} -- [player] = Highlight
+
+local function criarChamsFolder()
+	if not chamsFolder or not chamsFolder.Parent then
+		chamsFolder = Instance.new("Folder")
+		chamsFolder.Name = "BNK_ChamsFolder"
+		chamsFolder.Parent = workspace
+	end
+	return chamsFolder
+end
+
+local function aplicarChams(p)
+	local char = getChar(p)
+	if not char then return end
+	local hl = chamsCache[p]
+	if not hl or not hl.Parent then
+		hl = Instance.new("Highlight")
+		hl.Name = "BNK_HL_" .. p.Name
+		hl.FillTransparency = 0.65
+		hl.OutlineTransparency = 0
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop  -- ATRAVÉS DAS PAREDES
+		hl.Parent = criarChamsFolder()
+		chamsCache[p] = hl
+	end
+	hl.Adornee = char
+	local alvo = getPart(p, {"Head"}) or getPart(p, {"UpperTorso","Torso","HumanoidRootPart"})
+	if alvo and visivelParaMim(alvo, char) then
+		hl.FillColor = estado.chamsVisivel
+		hl.OutlineColor = estado.chamsVisivel
+	else
+		hl.FillColor = estado.chamsParede
+		hl.OutlineColor = estado.chamsParede
+	end
+end
+
+local function limparChams()
+	for p, hl in pairs(chamsCache) do
+		if hl and hl.Parent then hl:Destroy() end
+		chamsCache[p] = nil
+	end
+	if chamsFolder then chamsFolder:Destroy(); chamsFolder = nil end
+end
+
+-- =========== BINDS ===========
+local function teclaDown(input, gp)
+	if gp then return end
+	if not estado.aimbot then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 and estado.bind == "LMB" then
+		estado.aimAtivo = true
+	elseif input.UserInputType == Enum.UserInputType.MouseButton2 and estado.bind == "RMB" then
+		estado.aimAtivo = true
+	elseif input.UserInputType == Enum.UserInputType.Touch and (estado.bind == "TOUCH" or estado.bind == "RMB") then
+		estado.aimAtivo = true
+	elseif input.KeyCode == Enum.KeyCode.E and estado.bind == "E" then
+		estado.aimAtivo = true
+	elseif input.KeyCode == Enum.KeyCode.Q and estado.bind == "Q" then
+		estado.aimAtivo = true
+	elseif input.KeyCode == Enum.KeyCode.T and estado.bind == "T" then
+		estado.aimAtivo = true
+	end
+end
+local function teclaUp(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.MouseButton2
+		or input.UserInputType == Enum.UserInputType.Touch
+		or input.KeyCode == Enum.KeyCode.E
+		or input.KeyCode == Enum.KeyCode.Q
+		or input.KeyCode == Enum.KeyCode.T then
+		estado.aimAtivo = false
+	end
+end
+UIS.InputBegan:Connect(teclaDown)
+UIS.InputEnded:Connect(teclaUp)
+
+-- =========== LOOP CHAMS (SEMPRE ATIVO) ===========
+task.spawn(function()
+	while gui.Parent do
+		task.wait(0.2)
+		criarChamsFolder()
+		for _, p in ipairs(Players:GetPlayers()) do
+			if isEnemy(p) then
+				aplicarChams(p)
+			else
+				local hl = chamsCache[p]
+				if hl then hl:Destroy(); chamsCache[p] = nil end
+			end
+		end
+		for p, hl in pairs(chamsCache) do
+			if not p.Character or not p.Character.Parent then
+				if hl then hl:Destroy() end
+				chamsCache[p] = nil
+			end
+		end
+	end
+end)
+
+-- =========== LOOP AIMBOT ===========
+RS.RenderStepped:Connect(function()
+	local cam = camAtual()
+	if not cam then return end
+	if estado.aimbot and estado.aimAtivo then
+		local alvo = acharAlvo()
+		if alvo then
+			local camPos = cam.CFrame.Position
+			cam.CFrame = CFrame.lookAt(camPos, alvo.Position)
+		end
+	end
+end)
+
+-- =========== UI ===========
+local function card(pagina,titulo,x,y,h)
+	local c = canto(frame(x,y,142,h,CARD,pagina),5)
+	borda(c)
+	canto(frame(0,0,142,20,TOPO,c),5)
+	texto(titulo,8,0,130,20,BRANCO,c)
+	return c
+end
+
+local function chave(c,nome,y, onChange)
+	local rot = texto(nome,8,y,90,18,CINZA,c)
+	local t = botao("",112,y+3,22,12,c)
+	t.BackgroundColor3 = LINHA
+	local b = canto(frame(2,2,8,8,BRANCO,t),4)
+	local on = false
+	local function apply(v)
+		on = v
+		t.BackgroundColor3 = on and VERM or LINHA
+		b.Position = xy(on and 12 or 2,2)
+		rot.TextColor3 = on and BRANCO or CINZA
+		if onChange then onChange(on) end
+	end
+	t.Activated:Connect(function() apply(not on) end)
+	return { set = function(v) if on ~= v then apply(v) end end, get = function() return on end }
+end
+
+local function acao(c,nome,y,msg,onClick)
+	local b = botao(nome,14,y,114,24,c)
+	borda(b)
+	b.Activated:Connect(function()
+		if onClick then onClick() end
+		if msg then avisar(msg) end
+	end)
+	return b
+end
+
+local PALETTE = {
+	rgb(255,255,255), rgb(90,255,60), rgb(255,40,40), rgb(40,130,255),
+	rgb(255,220,50), rgb(255,140,30), rgb(200,30,255), rgb(40,230,230),
+	rgb(255,100,180), rgb(150,150,150), rgb(0,0,0), rgb(120,255,180),
+}
+local popupCor
+local function fecharPopupCor()
+	if popupCor then popupCor:Destroy(); popupCor = nil end
+end
+
+local function corRow(parent, textoLbl, atual, onPick, y)
+	texto(textoLbl, 8, y, 90, 18, CINZA, parent)
+	local sw = botao("", 100, y, 26, 16, parent)
+	sw.BackgroundColor3 = atual
+	borda(sw)
+	sw.Activated:Connect(function()
+		fecharPopupCor()
+		local overlay = novo("Frame",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ZIndex=900,Parent=gui})
+		popupCor = overlay
+		local closer = novo("TextButton",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text="",ZIndex=901,Parent=overlay})
+		closer.Activated:Connect(fecharPopupCor)
+		local W, H = 132, 102
+		local x = math.clamp(sw.AbsolutePosition.X - W + 26, 4, gui.AbsoluteSize.X - W - 4)
+		local yy = math.clamp(sw.AbsolutePosition.Y + 20, 4, gui.AbsoluteSize.Y - H - 4)
+		local pop = novo("Frame",{
+			Position=xy(x, yy), Size=xy(W, H), BackgroundColor3=CARD, ZIndex=902, Parent=overlay,
+		},{canto(6), novo("UIStroke",{Color=LINHA,Thickness=1}), novo("UIPadding",{
+			PaddingLeft=UDim.new(0,8), PaddingTop=UDim.new(0,8), PaddingRight=UDim.new(0,8), PaddingBottom=UDim.new(0,8),
+		}), novo("UIGridLayout",{CellSize=xy(26,26), CellPadding=xy(4,4)})})
+		for _, col in ipairs(PALETTE) do
+			local b = botao("", 0, 0, 26, 26, pop)
+			b.BackgroundColor3 = col
+			b.Activated:Connect(function()
+				sw.BackgroundColor3 = col
+				onPick(col)
+				fecharPopupCor()
+			end)
+		end
+	end)
+end
+
+local paginas, abas = {}, {}
+local function mostrar(n)
+	for i=1,#paginas do
+		paginas[i].Visible = i==n
+		abas[i].BackgroundColor3 = i==n and TOPO or CARD
+	end
+end
+for i,nome in ipairs({"Aim","Visuals","Config"}) do
+	abas[i] = botao(nome,8+(i-1)*68,5,62,24,cab)
+	paginas[i] = frame(58,50,318,192,FUNDO,janela)
+	abas[i].Activated:Connect(function() mostrar(i) end)
+end
+
+-- Página AIM
+local c = card(paginas[1],"Aimbot Rage",0,0,90)
+local swAimbot = chave(c,"Aimbot",26, function(v) estado.aimbot = v; if not v then estado.aimAtivo = false end end)
+acao(c,"Enable Aim",54,"Aimbot RAGE ligado. Use o bind.", function()
+	swAimbot.set(true); estado.aimbot = true
+end)
+
+c = card(paginas[1],"Bind Aimbot",152,0,90)
+texto("Bind",8,26,60,18,CINZA,c)
+local teclas, idx = {"TOUCH","RMB","LMB","E","Q","T","None"}, 1
+local tecla = botao("TOUCH",90,27,44,16,c)
+estado.bind = "TOUCH"
+tecla.Activated:Connect(function()
+	idx = idx % #teclas + 1
+	tecla.Text = teclas[idx]
+	estado.bind = teclas[idx]
+	avisar("Bind: "..teclas[idx])
+end)
+
+c = card(paginas[1],"Camera Hack",0,100,90)
+local swCam = chave(c,"Camera Hack",26, function(v) estado.camHack = v; aplicarCamHack(v) end)
+acao(c,"Enable CamHack",54,"CamHack ligado", function()
+	swCam.set(true); estado.camHack = true; aplicarCamHack(true)
+end)
+
+-- Página VISUALS
+c = card(paginas[2],"Chams",0,0,120)
+texto("Chams sempre ativo", 8, 24, 130, 16, CINZA, c)
+texto("Através das paredes", 8, 40, 130, 16, CINZA, c)
+corRow(c, "Cor Visível", estado.chamsVisivel, function(col)
+	estado.chamsVisivel = col
+	avisar("Chams visível: cor trocada")
+end, 62)
+corRow(c, "Cor Parede", estado.chamsParede, function(col)
+	estado.chamsParede = col
+	avisar("Chams parede: cor trocada")
+end, 88)
+
+-- Página CONFIG
+c = card(paginas[3],"Config",0,0,90)
+chave(c,"Stream Mode",26, function(v)
+	estado.stream = v
+	janela.Visible = not v
+end)
+local fechar = botao("Unload",14,54,114,24,c)
+borda(fechar)
+fechar.Activated:Connect(function()
+	estado.aimbot = false; estado.camHack = false; estado.aimAtivo = false
+	aplicarCamHack(false)
+	limparChams()
+	gui:Destroy()
+end)
+mostrar(1)
+
+-- Botão LOCK CHEATS no topo
+local topo = botao("",0,0,150,38,gui)
+topo.AnchorPoint, topo.Position, topo.BackgroundColor3 = Vector2.new(.5,0), UDim2.new(.5,0,0,4), rgb(14,14,16)
+canto(topo,12)
+local icone = canto(frame(5,5,28,28,VERM,topo),8)
+for x=0,1 do for y=0,1 do frame(7+x*8,7+y*8,6,6,BRANCO,icone) end end
+texto("LOCK CHEATS",40,0,80,38,BRANCO,topo)
+canto(frame(124,10,18,18,rgb(110,15,20),topo),6)
+topo.Activated:Connect(function() janela.Visible = not janela.Visible end)
+
+-- Arrastar
+local arrasto, inicio, origem
+janela.InputBegan:Connect(function(e)
+	if (e.UserInputType==Enum.UserInputType.Touch or e.UserInputType==Enum.UserInputType.MouseButton1)
+		and e.Position.Y < janela.AbsolutePosition.Y+45*BASE then arrasto,inicio,origem=true,e.Position,janela.Position end
+end)
+UIS.InputChanged:Connect(function(e)
+	if arrasto and (e.UserInputType==Enum.UserInputType.Touch or e.UserInputType==Enum.UserInputType.MouseMovement) then
+		local d = e.Position-inicio
+		janela.Position = UDim2.new(origem.X.Scale,origem.X.Offset+d.X,origem.Y.Scale,origem.Y.Offset+d.Y)
+	end
+end)
+UIS.InputEnded:Connect(function(e)
+	if e.UserInputType==Enum.UserInputType.Touch or e.UserInputType==Enum.UserInputType.MouseButton1 then arrasto=false end
+end)
